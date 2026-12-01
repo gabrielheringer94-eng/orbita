@@ -413,6 +413,7 @@ body{padding:4px 0 32px!important}
 .phase-msg.pass{background:var(--lima-soft)}
 .pats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
 .pats li{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:12px}
+#ttsToast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:70;max-width:min(92vw,420px);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;font-size:.92rem;line-height:1.35;box-shadow:0 8px 24px rgba(0,0,0,.25);text-align:center}
 /* ===== Brandbook Órbita 2.0: Lima #AAEB00 como cor de sinal (ação principal, onde você está, concluído) ===== */
 :root{--lima:#AAEB00;--lima-ink:#0A0A0A;--lima-soft:#F3FCD9;--lima-text:#4B6B00}
 :root[data-theme="dark"]{--lima-soft:#1E2A05;--lima-text:#C6F24A}
@@ -506,7 +507,47 @@ function status(msg, err){ const s=$("#status"); s.textContent = msg||""; s.clas
 
 /* voz */
 const canSpeak = "speechSynthesis" in window;
-function speak(t){ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang="en-GB"; u.rate=.9; speechSynthesis.speak(u);}catch(e){} }
+/* Voz: escolhe uma voz em inglês de verdade, não chama cancel() à toa (no Safari/iPhone o cancel seguido de speak descarta a fala),
+   divide textos longos em frases (o Chrome corta falas longas), guarda a fala para não ser descartada e avisa quando o som não sai. */
+let ttsVoice = null, ttsQ = [], ttsSeq = 0, ttsHold = null;
+function ttsPick(){
+  try{ const vs = speechSynthesis.getVoices() || [], gb = v => /en[-_]GB/i.test(v.lang);
+    ttsVoice = vs.find(v => gb(v) && /Daniel|Kate|Serena|Arthur|Martha|Google UK English/i.test(v.name)) || vs.find(gb) || vs.find(v => /^en[-_]/i.test(v.lang) && v.localService) || vs.find(v => /^en/i.test(v.lang)) || null; }catch(e){}
+}
+if(canSpeak){ ttsPick(); try{ speechSynthesis.addEventListener("voiceschanged", ttsPick); }catch(e){ speechSynthesis.onvoiceschanged = ttsPick; } }
+function ttsToast(msg){
+  let el = document.getElementById("ttsToast");
+  if(!el){ el = document.createElement("div"); el.id = "ttsToast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
+  el.textContent = msg; el.hidden = false; clearTimeout(el._t); el._t = setTimeout(() => { el.hidden = true; }, 5000);
+}
+function ttsChunks(t){
+  const parts = String(t).replace(/\s+/g, " ").trim().match(/[^.!?;]+[.!?;]*\s*/g) || [String(t)], out = [];
+  parts.forEach(x => { x = x.trim(); if(!x) return; const last = out[out.length-1];
+    if(last && (last + " " + x).length < 160) out[out.length-1] = last + " " + x; else out.push(x); });
+  return out;
+}
+function ttsNext(seq){
+  if(seq !== ttsSeq || !ttsQ.length) return;
+  const ss = speechSynthesis, u = new SpeechSynthesisUtterance(ttsQ.shift());
+  if(!ttsVoice) ttsPick();
+  if(ttsVoice) u.voice = ttsVoice;
+  u.lang = ttsVoice ? ttsVoice.lang : "en-GB"; u.rate = .92;
+  let started = false;
+  u.onstart = () => { started = true; };
+  u.onend = () => ttsNext(seq);
+  u.onerror = e => { if(e.error !== "interrupted" && e.error !== "canceled") ttsToast(e.error === "not-allowed" ? "Toque de novo em ▶ para ouvir." : "Não consegui tocar o áudio agora. Toque de novo em ▶."); };
+  ttsHold = u;
+  try{ ss.resume(); ss.speak(u); }catch(e){ ttsToast("Este navegador não conseguiu tocar o áudio."); return; }
+  setTimeout(() => { if(seq === ttsSeq && !started && !ss.speaking) ttsToast("Sem som? Tire o iPhone do modo silencioso e aumente o volume."); }, 1800);
+}
+function speak(t){
+  if(!t) return;
+  if(!canSpeak){ ttsToast("Este navegador não tem leitura em voz alta."); return; }
+  const ss = speechSynthesis, seq = ++ttsSeq;
+  ttsQ = ttsChunks(t);
+  if(ss.speaking || ss.pending){ try{ ss.cancel(); }catch(e){} setTimeout(() => ttsNext(seq), 120); }
+  else ttsNext(seq);
+}
 async function copy(t, btn){ try{ await navigator.clipboard.writeText(t); btn.textContent="Copied"; setTimeout(()=>btn.textContent="Copy",1200);}catch(e){ btn.textContent="Couldn't copy"; } }
 
 const norm = s => s.toLowerCase().replace(/\s+/g," ").trim();
