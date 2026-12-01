@@ -398,6 +398,21 @@ body{padding:4px 0 32px!important}
 .go{border-radius:999px;padding:10px 22px}
 .ghost{border-radius:999px}
 .big{font-weight:500;letter-spacing:-.01em}
+/* Pontuação no fim da prática e prova semanal */
+.score-card{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--surface)}
+.sc-badge{flex:none;width:76px;height:76px;border-radius:999px;display:flex;align-items:baseline;justify-content:center;padding-top:20px;box-sizing:border-box;background:var(--ink);color:var(--bg)}
+.sc-badge b{font-size:1.75rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}.sc-badge small{font-size:.8rem;font-weight:700}
+.score-card.pass .sc-badge{background:var(--lima);color:var(--lima-ink)}
+.sc-meta{min-width:0;display:flex;flex-direction:column;gap:2px}.sc-big{font-weight:700;font-size:1.02rem}
+.phases{list-style:none;margin:0;padding:0;display:flex;gap:6px;overflow-x:auto}
+.phases li{flex:1 0 56px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem;color:var(--muted)}
+.phases li b{width:32px;height:32px;border-radius:999px;display:grid;place-items:center;border:1.5px solid var(--line);font-size:.85rem;color:var(--muted)}
+.phases li.past b{background:var(--lima);border-color:var(--lima);color:var(--lima-ink)}
+.phases li.here b{background:var(--ink);border-color:var(--ink);color:var(--bg)}.phases li.here{color:var(--ink);font-weight:700}
+.phase-msg{border-radius:14px;padding:12px 14px;background:var(--sea-soft);font-size:.95rem;line-height:1.45}
+.phase-msg.pass{background:var(--lima-soft)}
+.pats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.pats li{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:14px;padding:12px}
 /* ===== Brandbook Órbita 2.0: Lima #AAEB00 como cor de sinal (ação principal, onde você está, concluído) ===== */
 :root{--lima:#AAEB00;--lima-ink:#0A0A0A;--lima-soft:#F3FCD9;--lima-text:#4B6B00}
 :root[data-theme="dark"]{--lima-soft:#1E2A05;--lima-text:#C6F24A}
@@ -444,6 +459,7 @@ nav.tabs button[aria-selected="true"]{box-shadow:inset 0 -3px 0 var(--lima)}
     <button role="tab" id="t-read" class="t-day" aria-selected="false" data-tab="read">Read</button>
     <button role="tab" id="t-speak" class="t-day" aria-selected="false" data-tab="speak">Speak</button>
     <button role="tab" id="t-tobe" class="t-day" aria-selected="false" data-tab="tobe">To be</button>
+    <button role="tab" id="t-wk" class="t-day" aria-selected="false" data-tab="wk">🏁 Weekly</button>
     <button role="tab" id="t-verbs" class="t-cls" aria-selected="false" data-tab="verbs">Verbs</button>
     <button role="tab" id="t-rec" aria-selected="false" data-tab="rec">Recent</button>
     <button role="tab" id="t-all" aria-selected="false" data-tab="all">Phrases<span class="count" id="cnt"></span></button>
@@ -529,6 +545,8 @@ const ptOf = r => r.meaningPt || (r.from==="pt" ? r.src : r.out);
     bcol.orderBy("started","desc").limit(60).onSnapshot(snap => {
       bSess = snap.docs.map(d => ({id:d.id, ...d.data()})); render();
     }, () => {});
+    pcol = db.collection("provas");
+    pcol.onSnapshot(snap => { provas = snap.docs.map(d => ({id:d.id, ...d.data()})); render(); }, () => {});
     tcol = db.collection("treinos");
     tcol.doc(UNIT.id).onSnapshot(snap => { uDoc = snap.exists ? {...snap.data(), _saved:true} : null; render(); }, () => {});
     tcol.orderBy("date","desc").limit(90).onSnapshot(snap => {
@@ -751,6 +769,7 @@ function renderCore(){
   if(tab==="rev") renderReview(p);
   if(tab==="tre") renderTreino(p);
   if(tab==="lvl") renderLevel(p);
+  if(tab==="wk") renderWeekly(p);
   if(tab==="read") renderRead(p);
   if(tab==="tobe") renderToBe(p);
   if(tab==="speak") renderSpeak(p);
@@ -807,6 +826,9 @@ function levelPlan(){
   plan.push({lvl:cur, n: below===cur ? 4 : 3, why:"(nível atual, o centro do treino)"});
   if(up !== cur) plan.push({lvl:up, n:2, why:"(desafio para subir de nível)"});
   else plan[plan.length-1].n += 2;
+  // Cada fase aprovada na prova semanal troca 1 exercício do nível atual por 1 do nível acima (até 2)
+  const bump = up !== cur ? Math.min(2, pPassed().length) : 0, pc = plan.find(x => x.lvl===cur), pu = plan.find(x => x.lvl===up);
+  if(bump && pc && pu){ const mv = Math.min(bump, pc.n - 1); pc.n -= mv; pu.n += mv; if(mv) pu.why = `(desafio da fase ${phaseN()} para subir de nível)`; }
   return plan;
 }
 function promptGen(recent){
@@ -814,7 +836,7 @@ function promptGen(recent){
 
 Frases que ele salvou recentemente (use para personalizar e reforçar o que ele precisou de verdade):
 ${recent}
-${focusLine()}${unitLine()}${classLine()}${toBeLine()}
+${focusLine()}${unitLine()}${classLine()}${toBeLine()}${phaseLine()}
 
 Organize o treino pelos níveis do CEFR (com equivalência GSE). Nível atual dele: ${curLevel()}.
 ${levelPlan().map(x => `- ${x.n} exercício(s) de nível ${x.lvl} (${cefr(x.lvl).name}, GSE ${cefr(x.lvl).gse[0]} a ${cefr(x.lvl).gse[1]}): ${cefr(x.lvl).can} ${x.why}`).join("\n")}
@@ -943,7 +965,9 @@ function renderTreino(p){
   const okN = Object.values(ans).filter(a => a.ok).length;
   p.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${head}
     <div class="prog"><i style="width:${Math.round(n/total*100)}%"></i></div>
-    <div class="meta">${n} of ${total} done${n?` · ${okN} correct`:""}${n===total?" · Today's practice is complete. Your mistakes were added to your favourites.":""}</div>
+    <div class="meta">${n} of ${total} done${n?` · ${okN} correct`:""}${n===total?" · Today's practice is complete.":""}</div>
+    ${n===total ? scoreCardHTML({title:"Today's practice", ok:okN, total, mist: total-okN, prev: (() => { const pd = days.filter(d => d.id!==t.id && d.date && d.date < t.date && complete(d)).sort((a,b) => b.date.localeCompare(a.date))[0];
+      return pd ? Math.round(Object.values(pd.answers).filter(a => a.ok).length / pd.items.length * 100) : undefined; })()}) : ""}
     ${groupByLevel(t.items).map(g => `${g.L ? levelHead(g.L) : ""}<ol class="ex-list">${g.idx.map(i => exHTML(t.items[i], i, ans[i])).join("")}</ol>`).join("")}</div>`;
 }
 
@@ -1657,6 +1681,7 @@ function unitLine(){
 }
 
 async function uSave(key, a){
+  a = {...a, ts: Date.now()};
   uRetry.delete(key); delete uErr[key];
   const all = {...uAnsAll(), [key]: a};
   uDoc = {...(uDoc||{}), unit:UNIT.n, answers: all};
@@ -1754,6 +1779,8 @@ function unitHTML(embed){
       h += `<div class="rhead"><button class="ghost" type="button" data-usec="">← All topics</button><span class="meta">${idx+1} of ${UNIT.sections.length}</span></div>
         <div class="section-title">${esc(s.title)}</div>
         <ol class="ex-list">${s.items.map((it,i)=>uItemHTML(it, uKey(s.key,i))).join("")}</ol>
+        ${(() => { const keys = s.items.map((_,i) => uKey(s.key,i)), dn = keys.filter(k => ans[k]).length, okk = keys.filter(k => ans[k]?.ok).length;
+          return dn===keys.length ? scoreCardHTML({title: s.title, ok: okk, total: dn, mist: dn-okk}) : ""; })()}
         ${nx?`<button class="go" type="button" data-usec="${nx.key}" style="margin:0;align-self:flex-end">Next: ${esc(nx.title)}</button>`:`<button class="ghost" type="button" data-usec="">Back to all topics</button>`}`;
     }
   }
@@ -2116,7 +2143,8 @@ function tbResult(p){
   p.innerHTML = `<div style="display:flex;flex-direction:column;gap:12px">
     <div class="rhead"><button class="ghost" type="button" data-bgo="home">← Mastery</button><span class="meta">${new Date(s.started).toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}</span></div>
     <div class="lvl-top"><div class="lvl-badge">${s.score}%</div><div class="lvl-meta"><div class="lvl-score">${s.ok} of ${s.total} correct</div><div class="meta">${esc(tbSessName(s))}</div>
-      <div class="meta">${tbLabel(s.score)}${d!==null?` · <span class="delta">${d>0?"+":""}${d} points vs last check</span>`:""}</div></div></div>
+      <div class="meta">${tbLabel(s.score)}${d!==null?` · <span class="delta">${d>0?"+":""}${d} points vs last check</span>`:""}</div>
+      ${s.total-s.ok?`<div class="meta">${s.total-s.ok} ${s.total-s.ok===1?"mistake goes":"mistakes go"} to your weekly test</div>`:""}</div></div>
     <div class="section-title">This check by topic</div>${tbBars(s.cats||{}, false)}
     ${wrong.length?`<div class="section-title">Your mistakes (${wrong.length})</div><ul class="ex-list">${wrong.map(({it,a}) => `<li class="exr">
       <div class="lang">${esc(tbCat(it.c).s)}</div>
@@ -2533,6 +2561,7 @@ function renderSpeak(p){
     <div class="section-title">Your turn</div>
     ${spMicOk?"":`<div class="honest">${esc(spMicMsg || "Tip: use the mic on your phone keyboard to dictate your answer.")}</div>`}
     <ol class="ex-list">${L.ex.map((e,i) => spExHTML(L,e,i)).join("")}</ol>
+    ${d===L.ex.length ? (() => { const okk = L.ex.filter((_,i) => spAns(L.id,i)?.ok).length; return scoreCardHTML({title:`Lesson ${L.n} · ${L.title}`, ok: okk, total: d, mist: d-okk}); })() : ""}
     ${nx?`<button class="go" type="button" data-splesson="${nx.id}" style="margin:0;align-self:flex-end">Next: ${esc(nx.title)}</button>`:`<button class="ghost" type="button" data-splesson="">Back to lessons</button>`}</div>`;
   if(f){ const n = document.querySelector(`[data-spdraft="${f}"]`); if(n){ n.focus(); n.setSelectionRange(pos,pos); } }
 }
@@ -2624,6 +2653,12 @@ function dailyPlan(){
     TENSES.forEach(T => { const its = TB.filter(it => tbTense(it)===T.k).map(it => it.c); const cs = [...new Set(its)].filter(c => m.cats[c]);
       const v = cs.length ? cs.reduce((s,c)=>s+m.cats[c].pct,0)/cs.length : 100; if(!best || v < best.v) best = {v, n:T.name}; }); return best.n; })();
   rows.push({k:"tobe", icon:"🔤", tab:"tobe", name:"Verb to be", detail: tbToday ? "Drill done today" : ob ? `Continue: ${Object.keys(ob.answers||{}).length} of ${ob.ids.length}` : `1 drill · suggested: ${weakT}`, st: tbToday ? "done" : ob ? "part" : "todo"});
+  const po = pOpen(), pd = pDone(), pLast = pd[pd.length-1], pToday = pLast && pLast.date===today;
+  if(po || pCanStart() || pToday){
+    rows.push({k:"wk", icon:"🏁", tab:"wk", name:`Weekly test · Phase ${pToday && pLast.passed ? pLast.phase : phaseN()}`,
+      detail: po ? `Continue: ${po.items.filter((_,i) => pAnswered(po,i)).length} of ${po.items.length}` : pToday ? `${pLast.score}% · ${pLast.passed?"phase passed":"retake tomorrow"}` : `${pMistakes().length} mistakes to fix · ${PASS}% passes`,
+      st: pToday ? "done" : po ? "part" : "todo"});
+  }
   const c = allClasses().find(x => x.date===today);
   if(c){ const pr = clsProgress(c);
     rows.push({k:"class", icon:"🎓", cls:true, name:"Review today's class", detail: `${c.title}${pr?` · ${pr.d} of ${pr.n} exercises`:""}`, st: pr && pr.d>=pr.n ? "done" : pr && pr.d ? "part" : "todo", cid:c.id}); }
@@ -2676,12 +2711,14 @@ function sheetHTML(c){
   if(c.sec){
     const s = UNIT.sections.find(x => x.key===c.sec);
     h += `<div class="section-title">Exercises${pr?` · ${pr.d}/${pr.n}`:""}</div><ol class="ex-list">${s.items.map((it,i) => uItemHTML(it, uKey(s.key,i))).join("")}</ol>`;
+    if(pr && pr.d>=pr.n){ const ua = uAnsAll(), okk = s.items.filter((_,i) => ua[uKey(s.key,i)]?.ok).length; h += scoreCardHTML({title: c.title, ok: okk, total: pr.n, mist: pr.n-okk}); }
   } else if((c.quiz||[]).length){
     h += `<div class="section-title">Exercises${pr?` · ${pr.d}/${pr.n}`:""}</div><ol class="ex-list">${c.quiz.map((q,i) => { const a = (c.answers||{})[i];
       return `<li class="exr${a?" done":""}"><div class="lang">Choose the right word</div><div class="q2">${esc(q.q)}</div><div class="opts">${q.o.map((o,j) => {
         let cls = "qopt"; if(a){ if(j===q.a) cls += " right"; else if(j===a.pick) cls += " wrong"; }
         return `<button class="${cls}" type="button" data-cq="${c.id}:${i}:${j}" ${a?"disabled":""}>${esc(o)}</button>`; }).join("")}</div>
         ${a?`<div><span class="fb ${a.ok?"ok":"no"}">${a.ok?"Correct":"Not quite"}</span></div>${q.why?`<div class="note">${esc(q.why)}</div>`:""}`:""}</li>`; }).join("")}</ol>`;
+    if(pr && pr.d>=pr.n){ const okk = c.quiz.filter((_,i) => (c.answers||{})[i]?.ok).length; h += scoreCardHTML({title: c.title, ok: okk, total: pr.n, mist: pr.n-okk}); }
   }
   if(!c.seed) h += `<div class="actions"><button class="ghost del" type="button" data-cdel="${c.id}">${confirmDel===c.id?"Confirm delete":"Delete this class"}</button></div>`;
   return h;
@@ -3053,6 +3090,242 @@ $("#panel").addEventListener("click", e => {
 
 document.querySelectorAll("[data-explang]").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.explang === expLang)); b.addEventListener("click", () => setExpLang(b.dataset.explang)); });
 
+
+/* ===== Pontuação no fim de cada prática + prova semanal dos erros estruturais (fases) ===== */
+const PASS = 80, P_MIN = 3;
+const scoreLabel = p => p>=90 ? "Excellent" : p>=75 ? "Good job" : p>=50 ? "Getting there" : "Keep practising";
+function scoreCardHTML(o){
+  const pct = o.total ? Math.round(o.ok/o.total*100) : 0, d = typeof o.prev==="number" ? pct - o.prev : null;
+  return `<div class="score-card${pct>=PASS?" pass":""}" role="status">
+    <div class="sc-badge"><b>${pct}</b><small>%</small></div>
+    <div class="sc-meta"><div class="lang">${esc(o.title||"Your score")}</div>
+      <div class="sc-big">${o.ok} of ${o.total} correct · ${scoreLabel(pct)}</div>
+      ${d!==null?`<div class="meta">${d>0?"+":""}${d} points vs last time</div>`:""}
+      <div class="meta">${o.mist ? `${o.mist} ${o.mist===1?"mistake goes":"mistakes go"} to your weekly test` : "No mistakes here this time."}</div></div></div>`;
+}
+
+/* Todos os erros, de todas as práticas, com a forma certa */
+function allMistakes(){
+  const out = [], add = m => { if(m.right) out.push(m); };
+  days.forEach(d => (d.items||[]).forEach((it,i) => { const a = (d.answers||{})[i]; if(!a || a.ok!==false) return;
+    add({src:"Daily practice", date:d.date, task: it.type==="pattern" ? `Use "${it.pattern}": ${it.pt}` : it.pt, given:a.text||"", right:a.better||it.answer, note:a.note||it.tip||""}); }));
+  const ua = uAnsAll();
+  for(const k in ua){ const a = ua[k]; if(!a || a.ok!==false) continue; let it = null; try{ it = uItem(k); }catch(e){} if(!it) continue;
+    const date = a.ts ? ymd(new Date(a.ts)) : UNIT.from, src = `Unit ${UNIT.n}`;
+    if(it.k==="mc") add({src, date, task:it.q, given:it.o[a.pick]||"", right:it.o[it.a], note:it.why||""});
+    else if(it.k==="order") add({src, date, task:it.pt, given:a.text||"", right:it.en, note:""});
+    else add({src, date, task:it.pt, given:a.text||"", right:a.better||it.model, note:a.note||""}); }
+  for(const lid in spDocs){ const L = SPK.find(x => x.id===lid); if(!L) continue; const ans = spDocs[lid].answers || {};
+    for(const i in ans){ const a = ans[i], e = L.ex[i]; if(!a || a.ok!==false || !e) continue;
+      add({src:"Speaking", date: a.ts ? ymd(new Date(a.ts)) : null, task: e.pt || L.title, given:a.text||"", right:a.better||e.en||e.model||"", note:a.note||""}); } }
+  bSess.forEach(s => (s.ids||[]).forEach((id,i) => { const a = (s.answers||{})[i], it = tbItem(id); if(!a || a.ok!==false || !it) return;
+    const given = it.t==="mc" ? fillBlank(it.q, it.o[a.g]) : it.t==="pick" ? it.o[a.g] : String(a.g||"");
+    add({src:"Verb to be", date: ymd(new Date(s.started)), task: it.q, given, right: (it.t==="tr" && a.better) || tbRight(it), note: it.w || tbCat(it.c)?.rule || ""}); }));
+  doneTests().forEach(t => (t.items||[]).forEach((it,i) => { if(itemPoints(it,i,t) >= 1) return; const a = (t.answers||{})[i], g = (t.grades||{})[i];
+    add({src:"Level test", date:t.date, task: it.q + (it.pt ? ` (${it.pt})` : ""), given: it.kind==="mc" ? (it.options[a]||"") : String(a||""), right: it.kind==="mc" ? it.options[it.answer] : (g?.better || it.answer), note: g?.note || ""}); }));
+  allClasses().forEach(c => (c.quiz||[]).forEach((q,i) => { const a = (c.answers||{})[i]; if(!a || a.ok!==false) return;
+    add({src:"Class", date:c.date, task:q.q, given:q.o[a.pick]||"", right:q.o[q.a], note:q.why||""}); }));
+  const seen = new Set();
+  return out.sort((a,b) => (b.date||"").localeCompare(a.date||""))
+    .filter(m => { const k = cleanW(m.right); if(!k || seen.has(k)) return false; seen.add(k); return true; });
+}
+
+/* Prova semanal */
+let pcol = null, provas = [], pGen = false, pErr = "", pGrading = false, pViewId = null;
+const pDrafts = {}, pPicks = {};
+const pDone = () => provas.filter(t => t.status==="done").sort((a,b) => a.created - b.created);
+const pOpen = () => provas.find(t => t.status==="open");
+const pPassed = () => pDone().filter(t => t.passed);
+const phaseN = () => pPassed().length + 1;
+const pSince = () => { const p = pPassed(); return p.length ? p[p.length-1].date : null; };
+const pMistakes = () => { const s = pSince(); return allMistakes().filter(m => !s || (m.date && m.date >= s)); };
+function pNextDate(){
+  const d = pDone(); if(!d.length) return null;
+  const last = d[d.length-1], n = new Date(last.date+"T12:00:00"); n.setDate(n.getDate() + (last.passed ? 7 : 1));
+  return ymd(n);
+}
+const pDue = () => !pNextDate() || ymd(new Date()) >= pNextDate();
+const pCanStart = () => !pOpen() && pDue() && pMistakes().length >= P_MIN;
+function pPoints(it, i, t){
+  const a = (t.answers||{})[i];
+  if(it.kind==="mc") return a===it.answer ? 1 : 0;
+  if(it.kind==="order") return typeof a==="string" && cleanW(a)===cleanW(it.answer) ? 1 : 0;
+  return ((t.grades||{})[i]?.score || 0) / 2;
+}
+function phaseLine(){
+  const d = pDone(); if(!d.length) return "";
+  const last = d[d.length-1], weak = (last.patterns||[]).filter((p,k) => ((last.pscores||[])[k] ?? 100) < 67).map(p => p.name);
+  return `\nFase ${phaseN()} das lições.${weak.length ? ` Estruturas que ele ainda errou na prova semanal: ${weak.join("; ")}. Inclua pelo menos 2 exercícios que treinem essas estruturas em frases novas.` : ""}`;
+}
+
+function pPrompt(ms){
+  return `Você prepara a prova semanal de um brasileiro adulto que estuda inglês (nível ${curLevel()}, inglês britânico, mora em Malta durante o intercâmbio). A prova serve para ele provar que corrigiu os ERROS ESTRUTURAIS que cometeu desde a última fase, antes de passar para a próxima fase das lições.
+
+Erros reais dele (número. tarefa | o que ele respondeu | forma certa | observação):
+${ms.map((m,i) => `${i+1}. ${m.task} | ${m.given||"(vazio)"} | ${m.right} | ${m.note}`).join("\n")}
+
+1. Agrupe os erros em 3 a 5 ESTRUTURAS: a regra gramatical por trás do erro, não a palavra isolada (ex.: "be ou do em perguntas", "sujeito obrigatório", "present perfect ou past simple", "in, on, at para tempo", "ordem das palavras na pergunta"). Priorize as que mais se repetem.
+2. Para cada estrutura crie 3 questões NOVAS (frases diferentes das originais, situações do dia a dia em Malta) que testem exatamente aquela estrutura:
+   - 1 "mc": "q" com ___, "options" com 4 opções, "answer" é o índice (0 a 3) da correta;
+   - 1 "order": "answer" é uma frase natural de 6 a 11 palavras usando a estrutura; "q" descreve a situação em inglês simples sem usar as palavras da resposta;
+   - 1 "write": "pt" é uma frase em português para ele dizer em inglês; "q" = "Say it in English."; "answer" é a versão natural.
+3. Para cada estrutura: "name" curto em inglês (até 6 palavras); "rule" com a regra em ${EXP()}, 1 ou 2 frases curtas e fáceis de memorizar, sem travessões; "mistake" é o número do erro original que melhor a representa.
+
+Responda só com JSON:
+{"patterns":[{"name":"...","rule":"...","mistake":1,"items":[{"kind":"mc","q":"...","options":["...","...","...","..."],"answer":0,"pt":""},{"kind":"order","q":"...","answer":"..."},{"kind":"write","q":"Say it in English.","pt":"...","answer":"..."}]}]}`;
+}
+async function pGenTest(){
+  if(pGen || !sample || !pcol || !pCanStart()) return;
+  pGen = true; pErr = ""; render();
+  const ms = pMistakes().slice(0, 40);
+  try{
+    const r = await sample.json(pPrompt(ms), {cache:false});
+    const pats = [], its = [];
+    (Array.isArray(r?.patterns) ? r.patterns : []).slice(0,5).forEach(p => {
+      const got = cleanItems((Array.isArray(p?.items) ? p.items : []).map(x => ({...x, area:"grammar", level:"B1"})));
+      if(!got.length) return;
+      const m = ms[(Number(p.mistake)||1) - 1];
+      pats.push({name:String(p.name||"Structure"), rule:String(p.rule||""), mistake: m ? {given:m.given, right:m.right, src:m.src} : null});
+      got.forEach(it => its.push({kind:it.kind, q:it.q, pt:it.pt, options:it.options, answer:it.answer, p: pats.length-1}));
+    });
+    if(its.length < 6) throw {code:"invalid_json"};
+    const created = Date.now();
+    await pcol.doc("p-"+created).set({date: ymd(new Date()), status:"open", phase: phaseN(), patterns:pats, items: seeded(its, created % 997), answers:{}, mistakes: ms.length, created});
+  }catch(e){
+    pErr = ({not_granted:"Allow Claude access to create the test.", rate_limited:"Too many requests. Try again in a few minutes.", invalid_json:"The test came back incomplete. Tap to try again."})[e?.code] || "Couldn't create the test right now. Try again.";
+  }finally{ pGen = false; render(); }
+}
+async function pSaveAns(t, i, v){
+  t.answers = {...(t.answers||{}), [i]: v};
+  try{ await pcol.doc(t.id).update({answers: {[String(i)]: v}}); }catch(e){}
+}
+const pAnswered = (t,i) => { const it = t.items[i], a = (t.answers||{})[i];
+  if(it.kind==="write") return !!String(pDrafts[i] ?? a ?? "").trim();
+  return a!==undefined && a!==null && a!==""; };
+async function pSubmit(){
+  const t = pOpen(); if(!t || pGrading || !sample) return;
+  if(!t.items.every((_,i) => pAnswered(t,i))) return;
+  pGrading = true; pErr = ""; render();
+  const fin = {...(t.answers||{})};
+  t.items.forEach((it,i) => { if(it.kind==="write") fin[i] = String(pDrafts[i] ?? fin[i] ?? "").trim(); });
+  const writes = t.items.map((it,i) => ({it,i})).filter(x => x.it.kind==="write");
+  try{
+    let g = {writing:[]};
+    if(writes.length) g = await sample.json(`Grade the writing answers of a Brazilian adult learning English (B1, British English). Each task tests one grammar structure.
+2 = correct and natural, 1 = understandable but the structure or a word is wrong, 0 = wrong, off-task or not English. Accept any natural answer, not only the model. Ignore small typos.
+${writes.map((x,k) => `${k+1}. Structure: ${t.patterns[x.it.p]?.name||""}\n   Portuguese: "${x.it.pt}"\n   Model: ${x.it.answer}\n   His answer: """${fin[x.i]}"""`).join("\n")}
+
+Reply only with JSON:
+{"writing":[{"score":0,"better":"his answer corrected and natural","note":"one short sentence in ${EXP_EN()} about the structure, or a specific compliment. No dashes."}]}`, {modelTier:"quick", cache:false});
+    const grades = {};
+    writes.forEach((x,k) => { const w = (g?.writing||[])[k] || {};
+      grades[x.i] = {score: Math.max(0, Math.min(2, Math.round(Number(w.score)||0))), better: String(w.better||x.it.answer), note: String(w.note||"")}; });
+    const tt = {...t, answers: fin, grades};
+    let tot = 0; const ps = t.patterns.map(() => [0,0]);
+    t.items.forEach((it,i) => { const v = pPoints(it,i,tt); tot += v; if(ps[it.p]){ ps[it.p][0] += v; ps[it.p][1]++; } });
+    const score = Math.round(tot / t.items.length * 100);
+    const ansObj = {}; for(const i in fin) ansObj[String(i)] = fin[i];
+    await pcol.doc(t.id).update({answers: ansObj, grades, status:"done", score, passed: score >= PASS,
+      pscores: ps.map(([a,b]) => b ? Math.round(a/b*100) : 0), finished: Date.now()});
+    pViewId = t.id;
+  }catch(e){
+    pErr = e?.code==="rate_limited" ? "Too many requests. Wait a moment and tap Finish again." : "Couldn't grade the test right now. Your answers are kept. Tap Finish again.";
+  }finally{ pGrading = false; render(); }
+}
+
+function phaseTrackHTML(){
+  const n = phaseN(), max = Math.max(5, n + 1);
+  return `<ol class="phases" aria-label="Phases">${Array.from({length:max}, (_,k) => { const ph = k+1;
+    return `<li class="${ph<n?"past":ph===n?"here":""}"><b>${ph<n?"✓":ph}</b><span>Phase ${ph}</span></li>`; }).join("")}</ol>`;
+}
+function pItemHTML(t, it, i){
+  const a = (t.answers||{})[i];
+  let b = `<div class="lang">${i+1} of ${t.items.length}</div>`;
+  if(it.kind==="mc"){
+    b += `<div class="q2">${esc(it.q)}</div><div class="opts">${it.options.map((o,k) => `<button class="opt" type="button" data-pmc="${i}:${k}" aria-pressed="${a===k}">${esc(o)}</button>`).join("")}</div>`;
+  } else if(it.kind==="order"){
+    b += `<div class="note">${esc(it.q)}</div>`;
+    const w = wordsOf(it, i+70);
+    if(pPicks[i]===undefined && typeof a==="string" && a){
+      b += `<div class="built"><span class="out">${esc(a)}</span></div><div class="actions"><button class="ghost" type="button" data-preset="${i}">Change</button></div>`;
+    } else {
+      const pk = pPicks[i] || [];
+      b += `<div class="built">${pk.length ? pk.map((k,n) => `<button class="word" type="button" data-punpick="${i}:${n}">${esc(w[k])}</button>`).join("") : `<span class="hint">Tap the words in the right order</span>`}</div>
+        <div class="bank">${w.map((x,k) => pk.includes(k) ? "" : `<button class="word" type="button" data-ppick="${i}:${k}">${esc(x)}</button>`).join("")}</div>`;
+    }
+  } else {
+    b += `<div class="q2">${esc(it.pt)}</div><div class="note">${esc(it.q)}</div>
+      <textarea id="pw-${i}" data-pdraft="${i}" placeholder="Write in English" aria-label="Your answer">${esc(pDrafts[i] ?? a ?? "")}</textarea>`;
+  }
+  return `<li class="exr${pAnswered(t,i)?" done":""}">${b}</li>`;
+}
+function pResultHTML(t){
+  const d = pDone(), k = d.findIndex(x => x.id===t.id), prev = k>0 ? d[k-1] : null;
+  const ok = t.items.reduce((s,it,i) => s + pPoints(it,i,t), 0);
+  let h = scoreCardHTML({title:`Weekly test · Phase ${t.phase}`, ok: Math.round(ok*10)/10, total: t.items.length, prev: prev?.score, mist: 0}).replace(/<div class="meta">No mistakes here this time\.<\/div>/, "");
+  h += t.passed
+    ? `<div class="phase-msg pass"><b>Phase ${t.phase} passed.</b> Your lessons move up a step: the daily practice now brings more ${esc(curLevel())} and higher-level sentences. Next weekly test in 7 days, with the new mistakes you make until then.</div>`
+    : `<div class="phase-msg"><b>You need ${PASS}% to pass phase ${t.phase}.</b> Practise the structures below today. You can retake the test tomorrow with new questions on the same mistakes.</div>`;
+  h += `<div class="section-title">Your structures</div><ul class="pats">${(t.patterns||[]).map((p,j) => { const v = (t.pscores||[])[j] ?? 0;
+    return `<li><div class="arow"><span>${esc(p.name)}</span><div class="track"><i class="${v<67?"low":""}" style="width:${Math.max(4,v)}%"></i></div><b>${v}%</b></div>
+      ${p.rule?`<div class="memo">${esc(p.rule)}</div>`:""}
+      ${p.mistake?`<div class="meta">Your original mistake (${esc(p.mistake.src)}): <s>${esc(p.mistake.given||"(blank)")}</s> → <b>${esc(p.mistake.right)}</b></div>`:""}</li>`; }).join("")}</ul>`;
+  const wrong = t.items.map((it,i) => ({it,i})).filter(x => pPoints(x.it,x.i,t) < 1);
+  if(wrong.length) h += `<div class="section-title">Review (${wrong.length})</div><ol class="ex-list">${wrong.map(({it,i}) => {
+    const a = (t.answers||{})[i], g = (t.grades||{})[i];
+    const mine = it.kind==="mc" ? it.options[a] : a, right = it.kind==="mc" ? it.options[it.answer] : (g?.better || it.answer);
+    return `<li class="exr"><div class="lang">${esc(t.patterns[it.p]?.name||"")}</div><div class="note">${esc(it.kind==="write" ? it.pt : it.q)}</div>
+      <div class="mine">You: <s>${esc(mine||"")}</s></div><div class="out">${esc(right)}</div>${g?.note?`<div class="note">${esc(g.note)}</div>`:""}</li>`; }).join("")}</ol>`;
+  return h;
+}
+function renderWeekly(p){
+  const t = pOpen(), d = pDone();
+  const head = `<div class="tre-head"><div><div class="lang">Weekly test</div><div class="out">Phase ${phaseN()} · fix your structural mistakes</div></div>
+    <div class="streak"><b>${pPassed().length}</b>${pPassed().length===1?"phase passed":"phases passed"}</div></div>${phaseTrackHTML()}`;
+  if(t){
+    const n = t.items.filter((_,i) => pAnswered(t,i)).length, total = t.items.length;
+    p.innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${head}
+      <div class="note">${total} questions on ${t.patterns.length} structures you got wrong. Answer on your own, without the translator. ${PASS}% passes the phase.</div>
+      <div class="prog"><i style="width:${Math.round(n/total*100)}%"></i></div><div class="meta">${n} of ${total} answered</div>
+      <ol class="ex-list">${t.items.map((it,i) => pItemHTML(t,it,i)).join("")}</ol>
+      <button class="go" type="button" id="pfinish" style="margin:0" ${n<total||pGrading||!sample?"disabled":""}>${pGrading?"Grading your test...":n<total?`Answer all questions (${total-n} left)`:"Finish and see my score"}</button>
+      ${pErr?`<div class="status err">${esc(pErr)}</div>`:""}</div>`;
+    $("#pfinish")?.addEventListener("click", pSubmit);
+    return;
+  }
+  const view = (pViewId && d.find(x => x.id===pViewId)) || d[d.length-1];
+  const ms = pMistakes(), nx = pNextDate();
+  let h = `<div style="display:flex;flex-direction:column;gap:14px">${head}`;
+  if(pCanStart()){
+    h += `<div class="empty"><strong>${d.length && !d[d.length-1].passed ? `Retake: phase ${phaseN()}` : `This week's test: phase ${phaseN()}`}</strong>Built from ${ms.length} ${ms.length===1?"mistake":"mistakes"} you made${pSince()?` since ${fmtD(pSince(),{day:"numeric",month:"short"})}`:""}. Up to 15 questions on the structures behind them. About 10 minutes. Score ${PASS}% to pass the phase.
+      <div style="margin-top:14px"><button class="go" id="pstart" type="button" style="margin:0" ${pGen||!sample?"disabled":""}>${pGen?"Creating your test...":"Start the test"}</button></div>
+      ${pErr?`<div class="status err" style="margin-top:8px">${esc(pErr)}</div>`:""}</div>`;
+  } else if(!pDue() && nx){
+    h += `<div class="meta">Next weekly test on ${fmtD(nx,{weekday:"long", day:"numeric", month:"long"})}.</div>`;
+  } else {
+    h += `<div class="empty"><strong>${ms.length} of ${P_MIN} mistakes collected</strong>The test opens when you have at least ${P_MIN} mistakes to fix. Keep doing your daily practice, class exercises and speaking lessons.</div>`;
+  }
+  if(view) h += `<div class="section-title">${view===d[d.length-1]?"Last result":"Result"} · ${fmtD(view.date,{day:"numeric",month:"short"})}</div>${pResultHTML(view)}`;
+  if(ms.length) h += `<div class="section-title">Mistakes to remember (${ms.length})</div><ul class="ex-list">${ms.slice(0,12).map(m => `<li class="exr">
+    <div class="lang">${esc(m.src)}${m.date?` · ${fmtD(m.date,{day:"numeric",month:"short"})}`:""}</div>
+    ${m.given?`<div class="mine">You: <s>${esc(m.given)}</s></div>`:""}<div class="out">${esc(m.right)}</div>${m.note?`<div class="note">${esc(m.note)}</div>`:""}</li>`).join("")}</ul>
+    ${ms.length>12?`<div class="meta">And ${ms.length-12} more. The test groups them by structure.</div>`:""}`;
+  if(d.length > 1) h += `<div class="section-title">History</div><ul class="hist">${d.slice().reverse().map(x => `<li><button type="button" data-pview="${x.id}"><span>Phase ${x.phase} · ${fmtD(x.date,{day:"numeric",month:"short"})}</span><b>${x.score}%</b><span>${x.passed?"Passed":"Retake"}</span></button></li>`).join("")}</ul>`;
+  p.innerHTML = h + `</div>`;
+  $("#pstart")?.addEventListener("click", pGenTest);
+}
+$("#panel").addEventListener("input", e => { const d = e.target.dataset.pdraft; if(d!==undefined) pDrafts[d] = e.target.value; });
+$("#panel").addEventListener("change", e => { const d = e.target.dataset.pdraft, t = pOpen(); if(d!==undefined && t){ pSaveAns(t, +d, e.target.value.trim()); render(); } });
+$("#panel").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b) return; const ds = b.dataset;
+  if(ds.pview){ pViewId = ds.pview; render(); return; }
+  const t = pOpen(); if(!t) return;
+  if(ds.pmc){ const [i,k] = ds.pmc.split(":").map(Number); pSaveAns(t,i,k); render(); }
+  else if(ds.ppick){ const [i,k] = ds.ppick.split(":").map(Number); (pPicks[i] ||= []).push(k);
+    const w = wordsOf(t.items[i], i+70); if(pPicks[i].length===w.length){ pSaveAns(t,i,pPicks[i].map(x => w[x]).join(" ")); delete pPicks[i]; } render(); }
+  else if(ds.punpick){ const [i,n] = ds.punpick.split(":").map(Number); pPicks[i].splice(n,1); render(); }
+  else if(ds.preset){ const i = +ds.preset; pPicks[i] = []; pSaveAns(t,i,""); render(); }
+});
 
 /* ===== Toque numa palavra (em qualquer tela) e veja o significado num balão ===== */
 const twCache = {};
