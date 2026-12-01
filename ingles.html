@@ -368,6 +368,22 @@ nav.tabs button.t-day[aria-selected="true"]{background:var(--day-soft)!important
 .exp-set span{margin-right:2px}
 .exp-set button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:600;min-height:32px}
 .exp-set button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+#twBalloon{position:absolute;z-index:60;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px;box-shadow:0 10px 30px rgba(0,0,0,.28);font-size:.95rem;line-height:1.4}
+@media (prefers-reduced-motion:no-preference){#twBalloon{animation:twIn .14s ease-out}}
+@keyframes twIn{from{opacity:0;transform:translateY(4px)}}
+#twBalloon .tw-head{display:flex;align-items:baseline;gap:8px;padding-right:26px;position:relative}
+#twBalloon .tw-head b{font-size:1.08rem}
+#twBalloon .tw-pron{font-size:.82rem;opacity:.75}
+#twBalloon .tw-x{position:absolute;right:-4px;top:-4px;border:0;background:none;color:inherit;opacity:.7;font-size:.9rem;width:30px;height:30px}
+#twBalloon .tw-mean{font-weight:700;font-size:1.02rem;margin-top:2px}
+#twBalloon .tw-note{font-size:.86rem;opacity:.85;margin-top:4px}
+#twBalloon .tw-err{font-size:.88rem;margin-top:4px}
+#twBalloon .tw-load .typing i{background:currentColor}
+#twBalloon .tw-acts{display:flex;gap:6px;margin-top:8px}
+#twBalloon .tw-acts .ghost{border-color:color-mix(in srgb,var(--bg) 35%,transparent);color:inherit;background:transparent;min-height:32px}
+#twBalloon .tw-arrow{position:absolute;bottom:-6px;width:12px;height:12px;background:var(--ink);transform:translateX(-50%) rotate(45deg);border-radius:2px}
+#twBalloon.below .tw-arrow{bottom:auto;top:-6px}
+::highlight(tapword){background-color:var(--ink);color:var(--bg)}
 /* ===== Brandbook Órbita: preto e branco, DM Sans, tema claro/escuro do app ===== */
 :root, :root[data-theme="light"]{
   --bg:#FFFFFF; --surface:#FFFFFF; --ink:#000000; --muted:#888888; --line:#E5E5E5;
@@ -3024,6 +3040,111 @@ $("#panel").addEventListener("click", e => {
 });
 
 document.querySelectorAll("[data-explang]").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.explang === expLang)); b.addEventListener("click", () => setExpLang(b.dataset.explang)); });
+
+
+/* ===== Toque numa palavra (em qualquer tela) e veja o significado num balão ===== */
+const twCache = {};
+let twState = null, twSeq = 0;
+const TW_SKIP = "button, a, input, textarea, select, label, nav, .exp-set, .story, #twBalloon, .pop, [contenteditable]";
+function twWordAt(x, y){
+  let node, off;
+  if(document.caretPositionFromPoint){ const c = document.caretPositionFromPoint(x, y); if(!c) return null; node = c.offsetNode; off = c.offset; }
+  else if(document.caretRangeFromPoint){ const r = document.caretRangeFromPoint(x, y); if(!r) return null; node = r.startContainer; off = r.startOffset; }
+  else return null;
+  if(!node || node.nodeType !== 3) return null;
+  const t = node.textContent, isW = ch => /[A-Za-zÀ-ÖØ-öø-ÿ'’-]/.test(ch);
+  let a = off, b = off;
+  if(a > 0 && !isW(t[a] || "") && isW(t[a-1])) { a--; b--; }
+  if(!isW(t[a] || "")) return null;
+  while(a > 0 && isW(t[a-1])) a--;
+  while(b < t.length && isW(t[b])) b++;
+  let w = t.slice(a, b).replace(/^['’-]+|['’-]+$/g, "");
+  if(w.length < 2 || !/[A-Za-zÀ-ÿ]/.test(w)) return null;
+  const s = t.indexOf(w, a);
+  const range = document.createRange(); range.setStart(node, s); range.setEnd(node, s + w.length);
+  return {word: w, range};
+}
+function twContext(el){
+  const box = el.closest(".exr, .card, .result, .msg, .vgrp, .vrow, .env, .item, li, p, section") || el;
+  return (box.innerText || box.textContent || "").replace(/\s+/g, " ").trim().slice(0, 320);
+}
+function twClose(){
+  twState = null; const b = document.getElementById("twBalloon"); if(b) b.remove();
+  try{ if(window.CSS && CSS.highlights) CSS.highlights.delete("tapword"); }catch(e){}
+}
+function twPaint(){
+  if(!twState) return;
+  let b = document.getElementById("twBalloon");
+  if(!b){ b = document.createElement("div"); b.id = "twBalloon"; b.setAttribute("role", "dialog"); b.setAttribute("aria-label", "Significado da palavra"); document.body.appendChild(b); }
+  const s = twState;
+  b.innerHTML = `<div class="tw-head"><b>${esc(s.word)}</b>${s.pron?`<span class="tw-pron">${esc(s.pron)}</span>`:""}<button class="tw-x" type="button" data-twclose="1" aria-label="Fechar">✕</button></div>
+    ${s.loading ? `<div class="tw-load"><span class="typing"><i></i><i></i><i></i></span></div>`
+      : s.err ? `<div class="tw-err">${esc(s.err)}</div>`
+      : `<div class="tw-mean">${esc(s.meaning)}</div>${s.note?`<div class="tw-note">${esc(s.note)}</div>`:""}
+         <div class="tw-acts">${canSpeak && s.en?`<button type="button" class="ghost mini" data-twsay="1">▶ Ouvir</button>`:""}${col && s.en?`<button type="button" class="ghost mini" data-twsave="1" ${s.saved?"disabled":""}>${s.saved?"✓ Salva":"☆ Salvar"}</button>`:""}</div>`}
+    <i class="tw-arrow"></i>`;
+  // posição: acima da palavra, ou abaixo se não couber
+  const r = s.rect, vw = document.documentElement.clientWidth, bw = Math.min(300, vw - 24);
+  b.style.width = bw + "px";
+  const left = Math.max(12, Math.min(vw - bw - 12, r.left + r.width / 2 - bw / 2));
+  const h = b.offsetHeight, above = r.top - h - 12 > 8;
+  b.style.left = (left + window.scrollX) + "px";
+  b.style.top = ((above ? r.top - h - 12 : r.bottom + 12) + window.scrollY) + "px";
+  b.classList.toggle("below", !above);
+  const ar = b.querySelector(".tw-arrow"); ar.style.left = Math.max(14, Math.min(bw - 14, r.left + r.width / 2 - left)) + "px";
+}
+async function twLookup(word, ctx){
+  const key = word.toLowerCase() + "|" + expLang;
+  if(twCache[key]) return twCache[key];
+  const r = await sample.json(`Um brasileiro que estuda inglês (nível B1, em Malta, inglês britânico) tocou na palavra "${word}" dentro deste trecho do app: """${ctx}"""
+Explique o sentido da palavra NESTE contexto.
+- Se a palavra for em inglês: "meaning" = tradução curta em português do Brasil (1 a 4 palavras, a do contexto primeiro); "pron" = pronúncia com sons do português, sílaba tônica em MAIÚSCULAS; "en" = true.
+- Se for em português: "meaning" = como se diz em inglês britânico natural; "pron" = pronúncia dessa forma em inglês com sons do português; "en" = false.
+- "note": no máximo 1 frase curta em ${EXP()} sobre uso nesse contexto (falso cognato, phrasal verb, outra forma do verbo), só se ajudar; senão vazio.
+Sem travessões. Responda só com JSON:
+{"meaning":"...","pron":"...","note":"...","en":true}`, {modelTier:"quick"});
+  const v = {meaning:String(r?.meaning||""), pron:String(r?.pron||""), note:String(r?.note||""), en:r?.en !== false};
+  if(v.meaning) twCache[key] = v;
+  return v;
+}
+document.addEventListener("click", async e => {
+  const t = e.target;
+  if(t.closest("#twBalloon")){
+    const b = t.closest("button"); if(!b || !twState) return;
+    if(b.dataset.twclose) twClose();
+    else if(b.dataset.twsay) speak(twState.word);
+    else if(b.dataset.twsave && col){
+      const s = twState;
+      try{ await col.doc(idFor(s.word)).set({src:s.word, out:s.meaning, from:"en", kind:"tr", pattern:"", meaningPt:s.meaning, alts:[], pron:s.pron||"", note:s.note||"", ex:s.ctx||"", exPt:"", ctx:"Tap", fav:true, ts:Date.now()}); s.saved = true; twPaint(); }
+      catch(err){ s.err = "Não deu para salvar."; twPaint(); }
+    }
+    return;
+  }
+  if(t.closest(TW_SKIP) || !t.closest(".wrap")) { if(twState) twClose(); return; }
+  const sel = window.getSelection && String(window.getSelection()); if(sel && sel.trim().length > 1) return;
+  const hit = twWordAt(e.clientX, e.clientY);
+  if(!hit){ if(twState) twClose(); return; }
+  const rect = hit.range.getBoundingClientRect();
+  if(!(e.clientX >= rect.left - 4 && e.clientX <= rect.right + 4 && e.clientY >= rect.top - 4 && e.clientY <= rect.bottom + 4)){ if(twState) twClose(); return; }
+  if(twState && twState.word === hit.word && Math.abs(twState.rect.top - rect.top) < 2){ twClose(); return; }
+  const id = ++twSeq, ctx = twContext(t);
+  twState = {id, word: hit.word, rect, ctx, loading: true};
+  try{ if(window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set("tapword", new Highlight(hit.range)); }catch(err){}
+  twPaint();
+  if(!sample){ twState.loading = false; twState.err = "A tradução não está disponível aqui."; twPaint(); return; }
+  try{
+    const v = await twLookup(hit.word, ctx);
+    if(!twState || twState.id !== id) return;
+    Object.assign(twState, v, {loading: false}); if(!v.meaning) twState.err = "Não achei o significado. Toque de novo.";
+  }catch(err){
+    if(!twState || twState.id !== id) return;
+    twState.loading = false; twState.err = err?.code === "rate_limited" ? "Muitas consultas seguidas. Espere um instante." : "Não deu para buscar agora. Toque de novo.";
+  }
+  twPaint();
+});
+window.addEventListener("scroll", () => { if(twState) twClose(); }, {passive: true});
+window.addEventListener("resize", () => { if(twState) twClose(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape" && twState) twClose(); });
 
 render();
 </script>
