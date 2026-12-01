@@ -364,6 +364,10 @@ nav.tabs button.t-day[aria-selected="true"]{background:var(--day-soft)!important
 @media (prefers-reduced-motion:no-preference){.result,.card{animation:in .25s ease-out}}
 @keyframes in{from{transform:translateY(4px);opacity:.6}to{transform:none;opacity:1}}
 
+.exp-set{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-bottom:-6px;font-size:.8rem;color:var(--muted)}
+.exp-set span{margin-right:2px}
+.exp-set button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:600;min-height:32px}
+.exp-set button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 /* ===== Brandbook Órbita: preto e branco, DM Sans, tema claro/escuro do app ===== */
 :root, :root[data-theme="light"]{
   --bg:#FFFFFF; --surface:#FFFFFF; --ink:#000000; --muted:#888888; --line:#E5E5E5;
@@ -385,6 +389,8 @@ body{padding:4px 0 32px!important}
     <div class="brand"><h1>Pocket Phrasebook</h1><span class="dir">PT ⇄ EN</span></div>
     <div class="luzzu" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </header>
+  <div class="exp-set" role="group" aria-label="Idioma das explicações"><span>Explicações</span>
+    <button type="button" data-explang="pt" aria-pressed="true">Português</button><button type="button" data-explang="en" aria-pressed="false">English</button></div>
 
   <section class="ask" aria-label="Translate">
     <div class="chips" id="mode" role="group" aria-label="Mode">
@@ -427,6 +433,16 @@ const CTX = ["General","Restaurant","Class","Transport","Shopping","Work","Socia
 const CTXMAP = {Geral:"General",Restaurante:"Restaurant",Aula:"Class",Transporte:"Transport",Compras:"Shopping",Trabalho:"Work",Treino:"Practice"};
 const ctxL = c => CTXMAP[c] || c || "General";
 let mode = "tr";
+/* Idioma das explicações (configurável no topo do app) */
+let expLang = (() => { try { return localStorage.getItem("pp-exp-lang") || "pt"; } catch(e) { return "pt"; } })();
+const EXP = () => expLang === "pt" ? "PORTUGUÊS do Brasil (cite as palavras em inglês entre aspas)" : "INGLÊS simples (nível B1, frases curtas)";
+const EXP_EN = () => expLang === "pt" ? "Brazilian Portuguese (quote the English words)" : "simple English (B1)";
+function setExpLang(l){
+  expLang = l === "en" ? "en" : "pt";
+  try { localStorage.setItem("pp-exp-lang", expLang); } catch(e) {}
+  document.querySelectorAll("[data-explang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.explang === expLang)));
+  if (typeof status === "function") status(expLang === "pt" ? "Explicações em português. Vale para as próximas correções." : "Explanations in English. Applies to the next corrections.");
+}
 const PH = {tr:"Type in Portuguese or English: a word, a sentence, something you heard...", fix:"Write what you want to say in English, your way. You get the natural version and a short explanation."};
 $("#mode").addEventListener("click", e => { const b = e.target.closest(".chip"); if(!b) return;
   mode = b.dataset.m; document.querySelectorAll("#mode .chip").forEach(x => x.setAttribute("aria-pressed", x.dataset.m===mode));
@@ -501,7 +517,7 @@ Tentativa dele: """${text}"""
 
 Regras:
 - "translation": a frase corrigida e natural em inglês, mantendo a intenção dele. Se já estiver boa, devolva igual e diga isso na nota.
-- "note": em INGLÊS simples (nível B1, frases curtas), no máximo 2 frases, explique o principal erro (ordem das palavras, tempo verbal, preposição, palavra errada), para ele não repetir. Sem travessões.
+- "note": em ${EXP()}, no máximo 2 frases, explique o principal erro (ordem das palavras, tempo verbal, preposição, palavra errada), para ele não repetir. Sem travessões.
 - "pattern": a estrutura reutilizável por trás da frase, com lacunas, ex.: "Could I ___, please?" ou "I've been ___ing for ___". Vazio se não houver.
 - "alternatives": até 2 jeitos de dizer (um mais casual, um mais formal).
 - "pronunciation": como pronunciar a frase corrigida, escrita com sons do português, sílaba tônica em MAIÚSCULAS.
@@ -520,7 +536,7 @@ Regras:
 - Se estiver em inglês (ou outra língua), traduza para português do Brasil natural.
 - Palavra solta: dê a tradução mais comum e, em "alternatives", até 3 outras com sentido ou uso diferente. Frase: em "alternatives", até 2 formas de dizer a mesma coisa (mais formal ou mais casual).
 - "pronunciation": como pronunciar o lado em INGLÊS (original ou tradução), escrito com sons do português para um brasileiro ler em voz alta, sílaba tônica em MAIÚSCULAS. Ex.: "kud ai HAV dhi BIL, pliz".
-- "note": uma dica curta em INGLÊS simples (nível B1, máx. 2 frases) sobre uso, falso cognato, gíria ou armadilha comum. Sem travessões.
+- "note": uma dica curta em ${EXP()}, máx. 2 frases, sobre uso, falso cognato, gíria ou armadilha comum. Sem travessões.
 - "pattern": se for frase, a estrutura em inglês reutilizável com lacunas para ele montar outras frases parecidas (ex.: "Could I have ___, please?"). Vazio para palavra solta.
 - "meaning_pt": o sentido em português do Brasil (se o original já é português, repita).
 - "example": uma frase curta em inglês usando a expressão nessa situação; "example_pt": a tradução dela.
@@ -780,7 +796,7 @@ Tipos de exercício (use os três, distribuídos entre os níveis):
 - "order": "answer" é uma frase em inglês natural e útil (6 a 8 palavras no nível mais baixo, até 12 no mais alto); "pt" é uma descrição curta da situação EM INGLÊS simples, sem repetir as palavras da resposta (ex.: "At a café, asking for the bill").
 - "translate": "pt" é uma frase em português que ele precisaria dizer; "answer" é a versão natural em inglês.
 - "pattern": "pattern" é um molde útil com ___ (ex.: "I'm looking for ___"); "pt" descreve EM INGLÊS simples a situação e a ideia que ele deve dizer usando o molde; "answer" é uma resposta modelo.
-Cada exercício tem "level" (A1, A2, B1, B2 ou C1) e "tip": dica curta em INGLÊS simples (nível B1) sobre a estrutura (ordem, tempo verbal, preposição), sem travessões e sem entregar a resposta.
+Cada exercício tem "level" (A1, A2, B1, B2 ou C1) e "tip": dica curta em ${EXP()} sobre a estrutura (ordem, tempo verbal, preposição), sem travessões e sem entregar a resposta.
 
 Responda só com JSON:
 {"items":[{"level":"A2","type":"order","pt":"...","answer":"...","pattern":"","tip":"..."}]}`;
@@ -794,7 +810,7 @@ Resposta do aluno: """${text}"""
 
 Considere correta qualquer frase gramatical e natural que transmita a ideia, mesmo diferente do modelo. Pequenos erros de digitação não contam como erro.
 Responda só com JSON:
-{"ok":true|false,"better":"a frase dele corrigida e natural (igual, se já estiver ótima)","note":"1 frase em INGLÊS simples (nível B1): o erro principal explicado de forma simples, ou um elogio específico. Sem travessões."}`;
+{"ok":true|false,"better":"a frase dele corrigida e natural (igual, se já estiver ótima)","note":"1 frase em ${EXP()}: o erro principal explicado de forma simples, ou um elogio específico. Sem travessões."}`;
 }
 
 async function genTreino(){
@@ -1055,7 +1071,7 @@ His wrong answers in the other sections:
 ${wrong}
 
 Reply only with JSON:
-{"writing":[{"score":0,"better":"his answer corrected and natural","note":"one short sentence in simple English (B1) explaining the main error, or a specific compliment"}],"summary":"2 short sentences in simple English: what he does well and the main pattern in his mistakes. No dashes.","focus":"one concrete thing to practise this week, in simple English, max 12 words"}`;
+{"writing":[{"score":0,"better":"his answer corrected and natural","note":"one short sentence in ${EXP_EN()} explaining the main error, or a specific compliment"}],"summary":"2 short sentences in ${EXP_EN()}: what he does well and the main pattern in his mistakes. No dashes.","focus":"one concrete thing to practise this week, in simple English, max 12 words"}`;
 }
 async function submitTest(){
   const t = openTest(); if(!t || grading || !sample) return;
@@ -1273,7 +1289,7 @@ Regras dos campos:
 - "intro": 1 a 2 frases em inglês simples situando a história (quem, onde), sem estragar o final.
 - "paras": os parágrafos do texto.
 - "glossary": 8 a 10 itens com as palavras ou expressões mais úteis ou difíceis do texto. "w" exatamente como aparece no texto; "pt" tradução no contexto em português do Brasil; "pron" pronúncia escrita com sons do português, sílaba tônica em MAIÚSCULAS.
-- "questions": 4 perguntas em inglês (compreensão literal, vocabulário no contexto e inferência), cada uma com 3 opções curtas; "a" é o índice da certa (varie a posição); "why" é 1 frase em inglês simples explicando com base no texto.
+- "questions": 4 perguntas em inglês (compreensão literal, vocabulário no contexto e inferência), cada uma com 3 opções curtas; "a" é o índice da certa (varie a posição); "why" é 1 frase em ${EXP()} explicando com base no texto.
 - "write": "pt" é uma frase em português ligada à história que ele deve dizer em inglês, usando uma das estruturas do texto; "model" a versão natural em inglês; "pattern" o molde reutilizável com ___.
 Nenhum campo pode ter travessões.
 
@@ -1636,7 +1652,7 @@ Resposta do aluno: """${text}"""
 
 ${it.open ? "É uma pergunta de opinião para conversa: qualquer opinião vale. Avalie só se o inglês está gramatical e natural e se responde à pergunta." : "Considere correta qualquer frase gramatical e natural que cumpra a tarefa, mesmo diferente do modelo."} Pequenos erros de digitação não contam.
 Responda só com JSON:
-{"ok":true|false,"better":"a resposta dele corrigida e natural, mantendo as ideias dele (igual, se já estiver ótima)","note":"1 ou 2 frases em INGLÊS simples (nível B1): o erro principal ou um elogio específico. Sem travessões."}`;
+{"ok":true|false,"better":"a resposta dele corrigida e natural, mantendo as ideias dele (igual, se já estiver ótima)","note":"1 ou 2 frases em ${EXP()}: o erro principal ou um elogio específico. Sem travessões."}`;
 }
 async function uCheckWrite(key){
   const it = uItem(key), text = (uDrafts[key]||"").trim();
@@ -1951,7 +1967,7 @@ Resposta modelo: "${it.acc[0]}"
 Resposta do aluno: """${given}"""
 Considere correta qualquer frase gramatical e natural com o mesmo sentido, mesmo diferente do modelo. Pequenos erros de digitação não contam como erro.
 Responda só com JSON:
-{"ok":true|false,"better":"a frase dele corrigida e natural (igual, se já estiver ótima)","note":"1 ou 2 frases em PORTUGUÊS do Brasil explicando o erro principal e a regra por trás dele (ou elogiando algo específico, se estiver certo). Cite as palavras em inglês entre aspas. Sem travessões."}`;
+{"ok":true|false,"better":"a frase dele corrigida e natural (igual, se já estiver ótima)","note":"1 ou 2 frases em ${EXP()} explicando o erro principal e a regra por trás dele (ou elogiando algo específico, se estiver certo). Cite as palavras em inglês entre aspas. Sem travessões."}`;
 }
 async function bAnswer(given){
   const s = openB(); if(!s || bChecking) return;
@@ -2389,7 +2405,7 @@ Regras:
 - "used_target": true se ele usou a estrutura alvo da lição.
 - "better": a frase DELE corrigida, mantendo as ideias e o vocabulário dele (igual, se já estiver ótima).
 - "natural": como um nativo britânico diria a mesma ideia de forma natural, um pouco mais rica (nível B1/B2).
-- "note": 1 ou 2 frases em PORTUGUÊS do Brasil explicando o principal erro de montagem (ordem das palavras, sujeito faltando, auxiliar, tempo verbal, preposição) ou elogiando algo específico. Cite as palavras em inglês entre aspas. Sem travessões.
+- "note": 1 ou 2 frases em ${EXP()} explicando o principal erro de montagem (ordem das palavras, sujeito faltando, auxiliar, tempo verbal, preposição) ou elogiando algo específico. Cite as palavras em inglês entre aspas. Sem travessões.
 - "next": uma pergunta curta de continuação em inglês, como numa conversa real, para ele responder em voz alta.
 Responda só com JSON:
 {"ok":true,"used_target":true,"better":"...","natural":"...","note":"...","next":"..."}`;
@@ -2683,7 +2699,7 @@ Regras:
 - "phrases": 5 frases prontas para usar em conversa, com "en" e "pt".
 - "grammar_pt": 2 a 4 dicas curtas em português sobre preposições, collocations ou armadilhas do tema para brasileiros, citando o inglês.
 - "questions": 4 perguntas de speaking em inglês sobre o tema.
-- "quiz": 6 exercícios de completar, "q" frase em inglês com ___, "o" 3 opções, "a" índice da certa (varie a posição), "why" explicação curta em português.
+- "quiz": 6 exercícios de completar, "q" frase em inglês com ___, "o" 3 opções, "a" índice da certa (varie a posição), "why" explicação curta em ${EXP()}.
 Nenhum campo pode ter travessões. Ortografia britânica.
 Responda só com JSON:
 {"title":"...","summary_pt":"...","vocab":[{"en":"...","pt":"...","ex":"..."}],"phrases":[{"en":"...","pt":"..."}],"grammar_pt":["..."],"questions":["..."],"quiz":[{"q":"...","o":["...","...","..."],"a":0,"why":"..."}]}`, {cache:false});
@@ -2737,7 +2753,7 @@ const Q_CHIPS = ["Qual a diferença entre make e do?","Quando uso in, on ou at?"
 function askPreamble(){
   const c = (typeof allClasses === "function" ? allClasses()[0] : null);
   return `Você é o professor de inglês particular de um brasileiro (nível ${curLevel()}, fazendo intercâmbio em Malta, inglês britânico). Ele entende bem ouvindo e lendo, mas trava para montar frases. Responda as dúvidas dele de forma RÁPIDA e DIRETA:
-- Responda em português do Brasil, com os exemplos em inglês.
+- ${expLang === "pt" ? "Responda em português do Brasil, com os exemplos em inglês." : "Answer in simple English (B1 level), with short examples."}
 - Comece direto pela resposta, sem introdução e sem repetir a pergunta.
 - No máximo umas 120 palavras, a não ser que ele peça mais detalhes.
 - Dê 2 ou 3 exemplos curtos e naturais, um por linha começando com "- ".
@@ -3006,6 +3022,8 @@ $("#panel").addEventListener("click", e => {
   else if(ds.vsay) speak(ds.vsay);
   else if(ds.vgroup){ vMode = "groups"; render(); setTimeout(() => { const el = document.getElementById("vg-" + ds.vgroup); if(el){ el.scrollIntoView({block:"start", behavior:"smooth"}); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1200); } }, 30); }
 });
+
+document.querySelectorAll("[data-explang]").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.explang === expLang)); b.addEventListener("click", () => setExpLang(b.dataset.explang)); });
 
 render();
 </script>
