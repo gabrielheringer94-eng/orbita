@@ -7540,10 +7540,13 @@ function renderTaskFilters() {
   const tagCounts = new Map();
   open.forEach(t => (t.tags || []).forEach(id => tagCounts.set(id, (tagCounts.get(id) || 0) + 1)));
   const tagSel = document.getElementById('task-filter-tag');
-  setSelectOptions(tagSel, tags.length
-    ? [['all', 'Todas as tags'], ...tags.map(g => [g.id, `${g.name} (${tagCounts.get(g.id) || 0})`])]
-    : [['all', 'Nenhuma tag criada']], taskTagFilter);
-  tagSel.disabled = !tags.length;
+  // Nunca fica desabilitada: sem tags, a própria lista oferece criar a primeira
+  setSelectOptions(tagSel, [
+    ['all', tags.length ? 'Todas as tags' : 'Nenhuma tag criada'],
+    ...tags.map(g => [g.id, `${g.name} (${tagCounts.get(g.id) || 0})`]),
+    ['__new__', '+ Criar tag…'],
+  ], taskTagFilter);
+  tagSel.disabled = false;
 
   const anyActive = taskFilter !== 'all' || taskProjectFilter !== 'all' || taskTagFilter !== 'all';
   document.getElementById('task-filters-clear').style.display = anyActive ? '' : 'none';
@@ -7553,7 +7556,16 @@ function renderTaskProjectFilter() { renderTaskFilters(); }
 
 document.getElementById('task-filter-status').onchange = e => { taskFilter = e.target.value; renderTasks(); };
 document.getElementById('task-filter-theme').onchange = e => { taskProjectFilter = e.target.value; renderTasks(); };
-document.getElementById('task-filter-tag').onchange = e => { taskTagFilter = e.target.value; renderTasks(); };
+document.getElementById('task-filter-tag').onchange = e => {
+  if (e.target.value === '__new__') {
+    // Volta a lista para o filtro atual e abre o painel de tags já no campo de nova tag
+    e.target.value = taskTagFilter;
+    openNewTaskTagPanel(true);
+    return;
+  }
+  taskTagFilter = e.target.value;
+  renderTasks();
+};
 document.getElementById('task-filters-clear').onclick = () => {
   taskFilter = 'all'; taskProjectFilter = 'all'; taskTagFilter = 'all';
   renderTasks();
@@ -7569,12 +7581,21 @@ function renderNewTaskTagPicker() {
   renderTagPicker(document.getElementById('task-new-tags'), newTaskTags, refreshNewTaskTagsButton);
   refreshNewTaskTagsButton();
 }
+function openNewTaskTagPanel(focusInput) {
+  const panel = document.getElementById('task-new-tags-panel');
+  panel.style.display = '';
+  document.getElementById('task-tags-btn').setAttribute('aria-expanded', 'true');
+  renderNewTaskTagPicker();
+  if (focusInput) {
+    panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setTimeout(() => panel.querySelector('.tag-picker-input')?.focus(), 50);
+  }
+}
 document.getElementById('task-tags-btn').onclick = () => {
   const panel = document.getElementById('task-new-tags-panel');
-  const open = panel.style.display === 'none';
-  panel.style.display = open ? '' : 'none';
-  document.getElementById('task-tags-btn').setAttribute('aria-expanded', String(open));
-  if (open) renderNewTaskTagPicker();
+  if (panel.style.display === 'none') { openNewTaskTagPanel(true); return; }
+  panel.style.display = 'none';
+  document.getElementById('task-tags-btn').setAttribute('aria-expanded', 'false');
 };
 bindThemeSelect(document.getElementById('task-theme'));
 bindThemeSelect(document.getElementById('task-edit-theme'));
@@ -7587,7 +7608,8 @@ function renderTasks() {
   // Mantém a lista suspensa de temas atualizada sem perder a escolha em andamento
   const themeSel = document.getElementById('task-theme');
   if (themeSel && document.activeElement !== themeSel) fillThemeSelect(themeSel, themeSel.value === '__new__' ? '' : themeSel.value);
-  if (document.getElementById('task-new-tags-panel').style.display !== 'none') renderNewTaskTagPicker();
+  const newTagsPanel = document.getElementById('task-new-tags-panel');
+  if (newTagsPanel.style.display !== 'none' && !newTagsPanel.contains(document.activeElement)) renderNewTaskTagPicker();
 
   let list = [...state.tasks];
 
