@@ -1255,7 +1255,19 @@
   }
   .tag-picker-manage:hover { color: var(--ink); }
   .tag-picker.is-managing button.tag-chip::after { content: '×'; font-size: 13px; line-height: 1; }
-  #task-tag-row { padding: 3px 2px; align-items: center; }
+  /* FILTROS DE TAREFAS em listas suspensas */
+  .task-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .task-filter { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .task-filter .select { width: 100%; min-width: 0; cursor: pointer; }
+  .task-filter.is-active .select { border-color: var(--ink); font-weight: 600; }
+  .task-filters-clear {
+    grid-column: 1 / -1; justify-self: start;
+    background: none; border: none; padding: 0;
+    font-family: 'DM Sans', sans-serif; font-size: 12px; color: var(--ink-soft);
+    text-decoration: underline; cursor: pointer;
+  }
+  .task-filters-clear:hover { color: var(--ink); }
+  @media (max-width: 900px) { .task-filters { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 
   .task-action {
     background: none;
@@ -5035,11 +5047,6 @@
 
       <div class="task-toolbar">
         <input type="text" class="input" id="task-input" placeholder="O que precisa ser feito?" />
-        <select class="select" id="task-priority">
-          <option value="low">Baixa</option>
-          <option value="med" selected>Média</option>
-          <option value="high">Alta</option>
-        </select>
         <input type="date" class="select" id="task-date" style="width:160px" />
         <select class="select" id="task-theme" aria-label="Tema da tarefa" style="flex:0 1 180px;min-width:140px"></select>
         <button type="button" class="btn btn-ghost" id="task-tags-btn" aria-expanded="false">Tags</button>
@@ -5050,20 +5057,24 @@
         <div class="tag-picker" id="task-new-tags"></div>
       </div>
 
-      <div class="filter-row">
-        <button class="btn btn-ghost active" data-filter="all">Todas</button>
-        <button class="btn btn-ghost" data-filter="today">Hoje</button>
-        <button class="btn btn-ghost" data-filter="overdue">Atrasadas</button>
-        <button class="btn btn-ghost" data-filter="upcoming">Próximas</button>
-        <button class="btn btn-ghost" data-filter="done">Concluídas</button>
+      <div class="task-filters" id="task-filters">
+        <label class="task-filter"><span class="filter-row-label">Status</span>
+          <select class="select" id="task-filter-status">
+            <option value="all">Todas</option>
+            <option value="today">Hoje</option>
+            <option value="overdue">Atrasadas</option>
+            <option value="upcoming">Próximas</option>
+            <option value="done">Concluídas</option>
+          </select>
+        </label>
+        <label class="task-filter"><span class="filter-row-label">Tema</span>
+          <select class="select" id="task-filter-theme"></select>
+        </label>
+        <label class="task-filter"><span class="filter-row-label">Tag</span>
+          <select class="select" id="task-filter-tag"></select>
+        </label>
+        <button type="button" class="task-filters-clear" id="task-filters-clear" style="display:none">Limpar filtros</button>
       </div>
-
-      <div class="filter-row" id="task-project-row">
-        <span class="filter-row-label">Tema:</span>
-        <button class="btn btn-ghost active" data-project-filter="all">Todos</button>
-      </div>
-
-      <div class="filter-row" id="task-tag-row" style="display:none"></div>
 
       <div class="task-list" id="task-list"></div>
     </section>
@@ -5727,19 +5738,9 @@
       <input type="text" class="form-control" id="task-edit-text" placeholder="O que precisa ser feito?" />
     </div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label">Prioridade</label>
-        <select class="form-control" id="task-edit-priority">
-          <option value="low">Baixa</option>
-          <option value="med">Média</option>
-          <option value="high">Alta</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Data</label>
-        <input type="date" class="form-control" id="task-edit-date" />
-      </div>
+    <div class="form-group">
+      <label class="form-label" for="task-edit-date">Data</label>
+      <input type="date" class="form-control" id="task-edit-date" />
     </div>
 
     <div class="form-group">
@@ -5757,7 +5758,7 @@
         <input type="checkbox" id="task-edit-schedule" style="width:16px;height:16px;cursor:pointer" />
         Agendar no cronograma
       </label>
-      <div style="font-size:11px;color:var(--ink-faint);margin-top:4px">A tarefa aparecerá no Cronograma no dia/horário escolhido, com cor pela prioridade.</div>
+      <div style="font-size:11px;color:var(--ink-faint);margin-top:4px">A tarefa aparecerá no Cronograma no dia/horário escolhido.</div>
     </div>
 
     <div class="form-row" id="task-edit-time-row" style="display:none">
@@ -6777,7 +6778,6 @@ function renderDashboard() {
             ${t.date < today ? '⚠ atrasada · ' : ''}${t.project ? escapeHTML(t.project) : 'sem tema'}
           </div>
         </div>
-        <span class="task-tag tag-priority-${t.priority}">${labelPriority(t.priority)}</span>
       </div>
     `).join('');
     focusList.querySelectorAll('[data-toggle]').forEach(el => {
@@ -6952,14 +6952,8 @@ function renderSchedule() {
         if (s.isGoogle) {
           bgColor = '#e8f0fe'; borderColor = '#1a73e8'; textColor = '#174ea6';
         } else if (s.isTask) {
-          // Cor por prioridade: high=red, med=yellow, low=grey
-          if (e._taskPriority === 'high') {
-            bgColor = '#fef2f2'; borderColor = '#dc2626'; textColor = '#7f1d1d';
-          } else if (e._taskPriority === 'med') {
-            bgColor = '#fefce8'; borderColor = '#ca8a04'; textColor = '#713f12';
-          } else {
-            bgColor = '#f5f5f5'; borderColor = '#737373'; textColor = '#404040';
-          }
+          // Tarefas agendadas usam um tom neutro único (prioridade saiu da interface)
+          bgColor = '#f5f5f5'; borderColor = '#737373'; textColor = '#404040';
           if (e._done) { textColor = '#a3a3a3'; }
         } else if (e.color === 'custom' && e.customColor) {
           bgColor = e.customColor + '1f'; // 12% alpha
@@ -7354,14 +7348,22 @@ const TAG_TONES = { preto: 'Preto', grafite: 'Grafite', cinza: 'Cinza', claro: '
 const TAG_COLORS = Object.keys(TAG_TONES);
 
 function getTaskThemes() {
+  // Junta variações de maiúsculas/minúsculas ("Horistic" e "horistic") num tema só,
+  // ficando com a grafia mais usada nas tarefas.
   const seen = new Map();
-  const add = (n) => {
+  const add = (n, weight) => {
     const name = typeof n === 'string' ? n.trim() : '';
-    if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+    if (!name) return;
+    const key = name.toLowerCase();
+    if (!seen.has(key)) seen.set(key, new Map());
+    const variants = seen.get(key);
+    variants.set(name, (variants.get(name) || 0) + weight);
   };
-  (state.tasks || []).forEach(t => add(t.project));
-  (Array.isArray(state.taskThemes) ? state.taskThemes : []).forEach(add);
-  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  (state.tasks || []).forEach(t => add(t.project, 1));
+  (Array.isArray(state.taskThemes) ? state.taskThemes : []).forEach(n => add(n, 0));
+  return [...seen.values()]
+    .map(variants => [...variants.entries()].sort((a, b) => b[1] - a[1])[0][0])
+    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
 
 function fillThemeSelect(sel, current) {
@@ -7498,29 +7500,64 @@ function renderTagPicker(el, selected, onChange) {
   if (manage) manage.onclick = () => { el.dataset.managing = managing ? '' : '1'; rerender(); };
 }
 
-// Linha de filtro por tag (só aparece quando existe alguma tag)
-function renderTaskTagFilter() {
-  const row = document.getElementById('task-tag-row');
-  if (!row) return;
+// Filtros da aba de tarefas: três listas suspensas (status, tema, tag)
+// que se combinam. As contagens consideram só tarefas não concluídas.
+function setSelectOptions(sel, options, value) {
+  const html = options.map(o => `<option value="${escapeHTML(o[0])}">${escapeHTML(o[1])}</option>`).join('');
+  if (sel.dataset.sig !== html) { sel.innerHTML = html; sel.dataset.sig = html; }
+  sel.value = value;
+  sel.closest('.task-filter')?.classList.toggle('is-active', value !== 'all');
+}
+function renderTaskFilters() {
+  const statusSel = document.getElementById('task-filter-status');
+  if (!statusSel) return;
+  const open = (state.tasks || []).filter(t => !t.done);
+
+  statusSel.value = taskFilter;
+  statusSel.closest('.task-filter').classList.toggle('is-active', taskFilter !== 'all');
+
+  // Tema
+  const themeCounts = new Map();
+  let noTheme = 0;
+  open.forEach(t => {
+    if (t.project) themeCounts.set(t.project.toLowerCase(), (themeCounts.get(t.project.toLowerCase()) || 0) + 1);
+    else noTheme++;
+  });
+  const themes = getTaskThemes();
+  if (taskProjectFilter !== 'all' && taskProjectFilter !== '__none__') {
+    const match = themes.find(n => n.toLowerCase() === taskProjectFilter.toLowerCase());
+    taskProjectFilter = match || 'all';
+  }
+  setSelectOptions(document.getElementById('task-filter-theme'), [
+    ['all', 'Todos os temas'],
+    ...themes.map(n => [n, `${n} (${themeCounts.get(n.toLowerCase()) || 0})`]),
+    ['__none__', `Sem tema (${noTheme})`],
+  ], taskProjectFilter);
+
+  // Tag
   const tags = getTaskTags();
   if (taskTagFilter !== 'all' && !taskTagById(taskTagFilter)) taskTagFilter = 'all';
-  if (!tags.length) { row.style.display = 'none'; row.innerHTML = ''; return; }
-  const counts = new Map();
-  for (const t of state.tasks || []) {
-    if (t.done) continue;
-    (t.tags || []).forEach(id => counts.set(id, (counts.get(id) || 0) + 1));
-  }
-  row.style.display = '';
-  row.innerHTML = `<span class="filter-row-label">Tags:</span>` +
-    `<button class="btn btn-ghost ${taskTagFilter === 'all' ? 'active' : ''}" data-tag-filter="all">Todas</button>` +
-    tags.map(g => `<button type="button" class="tag-chip ${tagToneClass(g)} ${taskTagFilter === g.id ? 'is-on' : ''}" data-tag-filter="${g.id}" aria-pressed="${taskTagFilter === g.id}">${escapeHTML(g.name)} · ${counts.get(g.id) || 0}</button>`).join('');
-  row.querySelectorAll('[data-tag-filter]').forEach(b => {
-    b.onclick = () => {
-      taskTagFilter = taskTagFilter === b.dataset.tagFilter ? 'all' : b.dataset.tagFilter;
-      renderTasks();
-    };
-  });
+  const tagCounts = new Map();
+  open.forEach(t => (t.tags || []).forEach(id => tagCounts.set(id, (tagCounts.get(id) || 0) + 1)));
+  const tagSel = document.getElementById('task-filter-tag');
+  setSelectOptions(tagSel, tags.length
+    ? [['all', 'Todas as tags'], ...tags.map(g => [g.id, `${g.name} (${tagCounts.get(g.id) || 0})`])]
+    : [['all', 'Nenhuma tag criada']], taskTagFilter);
+  tagSel.disabled = !tags.length;
+
+  const anyActive = taskFilter !== 'all' || taskProjectFilter !== 'all' || taskTagFilter !== 'all';
+  document.getElementById('task-filters-clear').style.display = anyActive ? '' : 'none';
 }
+function renderTaskTagFilter() { renderTaskFilters(); }
+function renderTaskProjectFilter() { renderTaskFilters(); }
+
+document.getElementById('task-filter-status').onchange = e => { taskFilter = e.target.value; renderTasks(); };
+document.getElementById('task-filter-theme').onchange = e => { taskProjectFilter = e.target.value; renderTasks(); };
+document.getElementById('task-filter-tag').onchange = e => { taskTagFilter = e.target.value; renderTasks(); };
+document.getElementById('task-filters-clear').onclick = () => {
+  taskFilter = 'all'; taskProjectFilter = 'all'; taskTagFilter = 'all';
+  renderTasks();
+};
 
 // Tags escolhidas para a próxima tarefa criada pela barra do topo
 const newTaskTags = new Set();
@@ -7546,8 +7583,7 @@ function renderTasks() {
   const today = isoDate(new Date());
 
   // Renderiza chips de tema baseados nos temas existentes
-  renderTaskProjectFilter();
-  renderTaskTagFilter();
+  renderTaskFilters();
   // Mantém a lista suspensa de temas atualizada sem perder a escolha em andamento
   const themeSel = document.getElementById('task-theme');
   if (themeSel && document.activeElement !== themeSel) fillThemeSelect(themeSel, themeSel.value === '__new__' ? '' : themeSel.value);
@@ -7571,20 +7607,21 @@ function renderTasks() {
   }
   if (taskTagFilter !== 'all') list = list.filter(t => (t.tags || []).includes(taskTagFilter));
 
+  // Ordena por data (sem data vai pro fim); empate mantém a ordem de criação
   list.sort((a,b) => {
-    const pri = { high:0, med:1, low:2 };
     if (a.date !== b.date) {
       if (!a.date) return 1;
       if (!b.date) return -1;
       return a.date.localeCompare(b.date);
     }
-    return pri[a.priority] - pri[b.priority];
+    return 0;
   });
 
   const projSuffix = taskProjectFilter === 'all' ? '' : ` · tema: ${taskProjectFilter === '__none__' ? 'sem tema' : taskProjectFilter}`;
   const tagSuffix = taskTagFilter === 'all' ? '' : ` · tag: ${taskTagById(taskTagFilter)?.name || ''}`;
+  const statusLabel = { all: 'todas', today: 'hoje', overdue: 'atrasadas', upcoming: 'próximas', done: 'concluídas' }[taskFilter] || taskFilter;
   document.getElementById('tasks-meta').textContent =
-    `${list.length} ${list.length === 1 ? 'tarefa' : 'tarefas'} · filtro: ${taskFilter}${projSuffix}${tagSuffix}`.toUpperCase();
+    `${list.length} ${list.length === 1 ? 'tarefa' : 'tarefas'} · ${statusLabel}${projSuffix}${tagSuffix}`.toUpperCase();
 
   const el = document.getElementById('task-list');
   if (list.length === 0) {
@@ -7636,7 +7673,7 @@ function renderTasks() {
           </div>` : ''}
           ${tagsLine}
         </div>
-        <span class="task-tag tag-priority-${t.priority}">${labelPriority(t.priority)}</span>
+        <span></span>
         ${t.project ? `<span class="task-tag tag-project">${escapeHTML(t.project)}</span>` : '<span></span>'}
         <div style="display:flex;gap:4px">
           <button class="task-action" data-edit="${t.id}" aria-label="Editar" title="Editar">
@@ -7795,7 +7832,7 @@ function addTask() {
   const newTask = {
     id: uid(),
     text,
-    priority: document.getElementById('task-priority').value,
+    priority: 'med', // campo mantido só por compatibilidade; a prioridade não aparece mais na interface
     project: themeEl.value && themeEl.value !== '__new__' ? themeEl.value : null,
     date: document.getElementById('task-date').value || null,
     done: false,
@@ -8003,7 +8040,7 @@ function addTask() {
     statusEl.textContent = tasks.length === 1 ? 'Confira a tarefa' : `Confira as ${tasks.length} tarefas`;
     resultEl.innerHTML = (note ? `<div class="capture-error" style="margin:12px 0">${escapeHTML(note)}</div>` : '') +
       '<div class="voice-result">' + tasks.map((t, i) => {
-        const meta = [t.date ? formatTaskDate(t.date) : 'sem data', 'prioridade ' + labelPriority(t.priority).toLowerCase(), t.project].filter(Boolean).join(' · ');
+        const meta = [t.date ? formatTaskDate(t.date) : 'sem data', t.project].filter(Boolean).join(' · ');
         return `<div class="voice-result-item" data-vi="${i}">
           <div style="display:flex;gap:8px;align-items:center">
             <input class="input voice-edit" data-vt="${i}" value="${escapeHTML(t.title)}" style="flex:1;padding:8px 10px;font-weight:600" />
@@ -8074,62 +8111,6 @@ function addTask() {
   window.orbitaVoice = { open };
 })();
 
-document.querySelectorAll('[data-filter]').forEach(b => {
-  b.onclick = () => {
-    document.querySelectorAll('[data-filter]').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    taskFilter = b.dataset.filter;
-    renderTasks();
-  };
-});
-
-// Constrói chips de projeto dinâmicos a partir das tasks existentes
-function renderTaskProjectFilter() {
-  const row = document.getElementById('task-project-row');
-  if (!row) return;
-  // Conta tarefas por projeto (só não-concluídas pra ficar com filtros ativos relevantes)
-  const counts = new Map();
-  let noProject = 0;
-  for (const t of state.tasks || []) {
-    if (t.done) continue;
-    if (t.project) counts.set(t.project, (counts.get(t.project) || 0) + 1);
-    else noProject++;
-  }
-  // Ordena alfabético, com contagem desc como desempate
-  const projects = [...counts.entries()].sort((a, b) =>
-    b[1] - a[1] || a[0].localeCompare(b[0])
-  );
-
-  const totalActive = (state.tasks || []).filter(t => !t.done).length;
-  // Se o projeto selecionado deixou de existir (ex: usuário apagou todas as tasks dele),
-  // volta pra "Todos"
-  if (taskProjectFilter !== 'all' && taskProjectFilter !== '__none__' && !counts.has(taskProjectFilter)) {
-    taskProjectFilter = 'all';
-  }
-  if (taskProjectFilter === '__none__' && noProject === 0) {
-    taskProjectFilter = 'all';
-  }
-
-  let html = `<span class="filter-row-label">Tema:</span>`;
-  html += `<button class="btn btn-ghost ${taskProjectFilter === 'all' ? 'active' : ''}" data-project-filter="all">Todos · ${totalActive}</button>`;
-  for (const [name, count] of projects) {
-    const isActive = taskProjectFilter === name;
-    html += `<button class="btn btn-ghost ${isActive ? 'active' : ''}" data-project-filter="${escapeHTML(name)}">${escapeHTML(name)} · ${count}</button>`;
-  }
-  if (noProject > 0) {
-    const isActive = taskProjectFilter === '__none__';
-    html += `<button class="btn btn-ghost ${isActive ? 'active' : ''}" data-project-filter="__none__">Sem tema · ${noProject}</button>`;
-  }
-  row.innerHTML = html;
-
-  row.querySelectorAll('[data-project-filter]').forEach(b => {
-    b.onclick = () => {
-      taskProjectFilter = b.dataset.projectFilter;
-      renderTasks();
-    };
-  });
-}
-
 // ============== TASK EDIT MODAL ==============
 let editingTaskId = null;
 const editTaskTags = new Set();
@@ -8142,7 +8123,6 @@ function openTaskModal(taskId) {
   document.getElementById('task-modal-sub').textContent =
     `Criada${t.date ? ' · ' + formatTaskDate(t.date) : ''}${t.done ? ' · concluída' : ''}`.toUpperCase();
   document.getElementById('task-edit-text').value = t.text || '';
-  document.getElementById('task-edit-priority').value = t.priority || 'med';
   document.getElementById('task-edit-date').value = t.date || '';
   fillThemeSelect(document.getElementById('task-edit-theme'), t.project || '');
   editTaskTags.clear();
@@ -8185,7 +8165,6 @@ document.getElementById('task-edit-save').onclick = () => {
     return;
   }
   t.text = newText;
-  t.priority = document.getElementById('task-edit-priority').value;
   t.date = document.getElementById('task-edit-date').value || null;
   const themeVal = document.getElementById('task-edit-theme').value;
   t.project = themeVal && themeVal !== '__new__' ? themeVal : null;
@@ -8738,7 +8717,7 @@ function showCapturePreview(p) {
     metaText = `${dStr} ${tStr} ${p.recurring ? '· anual' : ''}`.trim();
   } else if (p.type === 'task') {
     const dStr = p.date ? formatTaskDate(p.date) : 'sem data';
-    metaText = `${dStr} · prioridade ${labelPriority(p.priority).toLowerCase()}${p.project ? ' · ' + p.project : ''}`;
+    metaText = `${dStr}${p.project ? ' · ' + p.project : ''}`;
   } else if (p.type === 'habit') {
     metaText = 'Hábito recorrente';
   } else if (p.type === 'goal') {
