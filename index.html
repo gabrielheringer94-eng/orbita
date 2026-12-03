@@ -1192,6 +1192,71 @@
   .tag-priority-low { background: var(--bg-card); color: var(--ink-soft); border: 1px solid var(--line); }
   .tag-project { background: var(--bg-card); color: var(--ink); border: 1px solid var(--line); }
 
+  /* TAGS DE TAREFAS — dentro do brandbook: só preto, branco e cinzas.
+     Lima fica reservada para ação principal, onde você está e concluído. */
+  :root { --tag-grafite: #525252; --tag-grafite-ink: #ffffff; --tag-cinza: #d4d4d4; --tag-cinza-ink: #000000; }
+  html.theme-dark { --tag-grafite: #a1a1aa; --tag-grafite-ink: #18181b; --tag-cinza: #52525b; --tag-cinza-ink: #fafafa; }
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+  .tag-tone-preto { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .tag-tone-grafite { background: var(--tag-grafite); color: var(--tag-grafite-ink); border-color: var(--tag-grafite); }
+  .tag-tone-cinza { background: var(--tag-cinza); color: var(--tag-cinza-ink); border-color: var(--tag-cinza); }
+  .tag-tone-claro { background: var(--bg-card); color: var(--ink); border-color: var(--line); }
+  .tag-tone-contorno { background: transparent; color: var(--ink); border-color: var(--ink); }
+  .tag-tone-tracejado { background: transparent; color: var(--ink-soft); border-color: var(--ink-faint); border-style: dashed; }
+  button.tag-chip { cursor: pointer; font-size: 11px; padding: 6px 12px; transition: transform 0.12s, box-shadow 0.12s; flex-shrink: 0; }
+  button.tag-chip:hover { transform: translateY(-1px); }
+  /* Selecionada: anel + ✓ (funciona em qualquer tom) */
+  button.tag-chip.is-on { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 3.5px var(--ink); }
+  button.tag-chip.is-on::before { content: '✓'; font-size: 11px; line-height: 1; }
+  .task-tags-line { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .task-item.done .task-tags-line { opacity: 0.55; }
+
+  .tag-picker-panel {
+    background: var(--bg-elevated);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    margin: -8px 0 20px;
+  }
+  .tag-picker-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 2px; }
+  .tag-picker-empty { font-size: 12px; color: var(--ink-faint); }
+  .tag-picker-new { display: flex; gap: 8px; align-items: center; }
+  .tag-picker-new .form-control { flex: 1; min-width: 0; }
+  .tag-picker-new .btn { padding: 9px 16px; flex-shrink: 0; }
+  .tag-picker-swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; padding: 2px; }
+  .tag-picker-swatches-label { font-size: 11px; color: var(--ink-faint); margin-top: 12px; }
+  .tag-swatch {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border-width: 1.5px;
+    border-style: solid;
+    cursor: pointer;
+    padding: 0;
+  }
+  .tag-swatch.is-on { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 3.5px var(--ink); }
+  .tag-picker-manage {
+    background: none; border: none; padding: 0; margin-top: 12px;
+    font-family: 'DM Sans', sans-serif; font-size: 11px; color: var(--ink-faint);
+    text-decoration: underline; cursor: pointer;
+  }
+  .tag-picker-manage:hover { color: var(--ink); }
+  .tag-picker.is-managing button.tag-chip::after { content: '×'; font-size: 13px; line-height: 1; }
+  #task-tag-row { padding: 3px 2px; align-items: center; }
+
   .task-action {
     background: none;
     border: none;
@@ -4976,8 +5041,13 @@
           <option value="high">Alta</option>
         </select>
         <input type="date" class="select" id="task-date" style="width:160px" />
-        <input type="text" class="input" id="task-project" placeholder="Projeto (opcional)" style="flex:0 1 180px;min-width:140px" />
+        <select class="select" id="task-theme" aria-label="Tema da tarefa" style="flex:0 1 180px;min-width:140px"></select>
+        <button type="button" class="btn btn-ghost" id="task-tags-btn" aria-expanded="false">Tags</button>
         <button class="btn" id="add-task">Adicionar</button>
+      </div>
+
+      <div class="tag-picker-panel" id="task-new-tags-panel" style="display:none">
+        <div class="tag-picker" id="task-new-tags"></div>
       </div>
 
       <div class="filter-row">
@@ -4989,9 +5059,11 @@
       </div>
 
       <div class="filter-row" id="task-project-row">
-        <span class="filter-row-label">Projeto:</span>
+        <span class="filter-row-label">Tema:</span>
         <button class="btn btn-ghost active" data-project-filter="all">Todos</button>
       </div>
+
+      <div class="filter-row" id="task-tag-row" style="display:none"></div>
 
       <div class="task-list" id="task-list"></div>
     </section>
@@ -5671,8 +5743,13 @@
     </div>
 
     <div class="form-group">
-      <label class="form-label">Projeto</label>
-      <input type="text" class="form-control" id="task-edit-project" placeholder="Ex: Gupy, Circa, Saúde" />
+      <label class="form-label" for="task-edit-theme">Tema</label>
+      <select class="form-control" id="task-edit-theme"></select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Tags</label>
+      <div class="tag-picker" id="task-edit-tags"></div>
     </div>
 
     <div class="form-group" style="border-top:1px solid var(--line);padding-top:14px">
@@ -6697,7 +6774,7 @@ function renderDashboard() {
         <div style="flex:1">
           <div class="task-text">${escapeHTML(t.text)}</div>
           <div style="font-size:11px;color:var(--ink-faint);margin-top:2px;font-family:'DM Sans',sans-serif">
-            ${t.date < today ? '⚠ atrasada · ' : ''}${t.project ? escapeHTML(t.project) : 'sem projeto'}
+            ${t.date < today ? '⚠ atrasada · ' : ''}${t.project ? escapeHTML(t.project) : 'sem tema'}
           </div>
         </div>
         <span class="task-tag tag-priority-${t.priority}">${labelPriority(t.priority)}</span>
@@ -7266,11 +7343,215 @@ document.getElementById('event-delete').onclick = () => {
 // ============== TASKS ==============
 let taskFilter = 'all';
 let taskProjectFilter = 'all';
+let taskTagFilter = 'all';
+
+// ============== TEMAS E TAGS DE TAREFAS ==============
+// Tema: guardado em task.project (mesmo campo do antigo "Projeto", então nada se perde).
+// A lista suspensa junta os temas criados (state.taskThemes) com os já usados nas tarefas.
+// Tags: state.taskTags = [{ id, name, color }]; cada tarefa guarda task.tags = [id, ...].
+// "color" é um dos tons do brandbook (preto, branco e cinzas), nunca uma cor fora da marca.
+const TAG_TONES = { preto: 'Preto', grafite: 'Grafite', cinza: 'Cinza', claro: 'Claro', contorno: 'Contorno', tracejado: 'Tracejado' };
+const TAG_COLORS = Object.keys(TAG_TONES);
+
+function getTaskThemes() {
+  const seen = new Map();
+  const add = (n) => {
+    const name = typeof n === 'string' ? n.trim() : '';
+    if (name && !seen.has(name.toLowerCase())) seen.set(name.toLowerCase(), name);
+  };
+  (state.tasks || []).forEach(t => add(t.project));
+  (Array.isArray(state.taskThemes) ? state.taskThemes : []).forEach(add);
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+
+function fillThemeSelect(sel, current) {
+  if (!sel) return;
+  const themes = getTaskThemes();
+  const match = current ? themes.find(n => n.toLowerCase() === String(current).toLowerCase()) : '';
+  sel.innerHTML = '<option value="">Sem tema</option>' +
+    themes.map(n => `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`).join('') +
+    '<option value="__new__">+ Novo tema…</option>';
+  sel.value = match || '';
+  sel.dataset.prev = sel.value;
+}
+
+function bindThemeSelect(sel) {
+  if (!sel) return;
+  sel.addEventListener('change', () => {
+    if (sel.value !== '__new__') { sel.dataset.prev = sel.value; return; }
+    const name = (prompt('Nome do novo tema:') || '').trim().slice(0, 40);
+    if (!name) { sel.value = sel.dataset.prev || ''; return; }
+    const existing = getTaskThemes().find(n => n.toLowerCase() === name.toLowerCase());
+    if (!existing) {
+      if (!Array.isArray(state.taskThemes)) state.taskThemes = [];
+      state.taskThemes.push(name);
+      saveState();
+    }
+    // Atualiza as duas listas (barra de criação e modal) preservando a escolha de cada uma
+    document.querySelectorAll('#task-theme, #task-edit-theme').forEach(o => {
+      fillThemeSelect(o, o === sel ? (existing || name) : o.dataset.prev);
+    });
+  });
+}
+
+function getTaskTags() {
+  if (!Array.isArray(state.taskTags)) state.taskTags = [];
+  return state.taskTags;
+}
+function taskTagById(id) { return getTaskTags().find(g => g.id === id) || null; }
+function tagToneClass(tag) {
+  return 'tag-tone-' + (TAG_COLORS.includes(tag.color) ? tag.color : TAG_COLORS[0]);
+}
+function tagChipHTML(tag) {
+  return `<span class="tag-chip ${tagToneClass(tag)}">${escapeHTML(tag.name)}</span>`;
+}
+function nextTagColor() {
+  const used = new Set(getTaskTags().map(g => g.color));
+  return TAG_COLORS.find(c => !used.has(c)) || TAG_COLORS[getTaskTags().length % TAG_COLORS.length];
+}
+function deleteTaskTag(id) {
+  state.taskTags = getTaskTags().filter(g => g.id !== id);
+  (state.tasks || []).forEach(t => {
+    if (Array.isArray(t.tags)) {
+      t.tags = t.tags.filter(x => x !== id);
+      if (!t.tags.length) delete t.tags;
+    }
+  });
+  saveState();
+}
+
+// Seletor de tags reutilizável: marca/desmarca tags existentes e cria novas com cor.
+// `selected` é um Set de ids que o seletor altera direto; onChange avisa quem usa.
+function renderTagPicker(el, selected, onChange) {
+  if (!el) return;
+  const tags = getTaskTags();
+  [...selected].forEach(id => { if (!taskTagById(id)) selected.delete(id); });
+  const managing = el.dataset.managing === '1' && tags.length > 0;
+  if (!managing) el.dataset.managing = '';
+  el.classList.toggle('is-managing', managing);
+  if (!TAG_COLORS.includes(el.dataset.newColor)) el.dataset.newColor = nextTagColor();
+  const typed = el.querySelector('.tag-picker-input')?.value || '';
+  const rerender = () => renderTagPicker(el, selected, onChange);
+
+  el.innerHTML = `
+    <div class="tag-picker-chips">
+      ${tags.length
+        ? tags.map(g => `<button type="button" class="tag-chip ${tagToneClass(g)} ${!managing && selected.has(g.id) ? 'is-on' : ''}" data-tag-id="${g.id}" aria-pressed="${selected.has(g.id)}"${managing ? ` aria-label="Excluir tag ${escapeHTML(g.name)}"` : ''}>${escapeHTML(g.name)}</button>`).join('')
+        : '<span class="tag-picker-empty">Nenhuma tag ainda. Crie a primeira abaixo e escolha o estilo.</span>'}
+    </div>
+    <div class="tag-picker-new">
+      <input type="text" class="form-control tag-picker-input" maxlength="24" placeholder="Nova tag" aria-label="Nome da nova tag" />
+      <button type="button" class="btn btn-ghost tag-picker-create">Criar</button>
+    </div>
+    <div class="tag-picker-swatches-label">Estilo da nova tag</div>
+    <div class="tag-picker-swatches" role="group" aria-label="Estilo da nova tag">
+      ${TAG_COLORS.map(c => `<button type="button" class="tag-swatch tag-tone-${c} ${c === el.dataset.newColor ? 'is-on' : ''}" data-color="${c}" title="${TAG_TONES[c]}" aria-label="Estilo ${TAG_TONES[c]}"></button>`).join('')}
+    </div>
+    ${tags.length ? `<button type="button" class="tag-picker-manage">${managing ? 'Concluir' : 'Excluir tags'}</button>` : ''}
+  `;
+  const input = el.querySelector('.tag-picker-input');
+  input.value = typed;
+
+  el.querySelectorAll('[data-tag-id]').forEach(b => {
+    b.onclick = () => {
+      const id = b.dataset.tagId;
+      if (managing) {
+        const g = taskTagById(id);
+        if (!g || !confirm(`Excluir a tag "${g.name}"? Ela sai de todas as tarefas.`)) return;
+        deleteTaskTag(id);
+        selected.delete(id);
+        renderTasks();
+      } else if (selected.has(id)) selected.delete(id);
+      else selected.add(id);
+      rerender();
+      if (onChange) onChange();
+    };
+  });
+  el.querySelectorAll('.tag-swatch').forEach(b => {
+    b.onclick = () => {
+      el.dataset.newColor = b.dataset.color;
+      el.querySelectorAll('.tag-swatch').forEach(x => x.classList.toggle('is-on', x === b));
+    };
+  });
+  const create = () => {
+    const name = input.value.trim().slice(0, 24);
+    if (!name) { input.focus(); return; }
+    let tag = getTaskTags().find(g => g.name.toLowerCase() === name.toLowerCase());
+    if (!tag) {
+      tag = { id: uid(), name, color: el.dataset.newColor };
+      getTaskTags().push(tag);
+      saveState();
+      el.dataset.newColor = '';
+      renderTaskTagFilter();
+    }
+    selected.add(tag.id);
+    input.value = '';
+    rerender();
+    if (onChange) onChange();
+    el.querySelector('.tag-picker-input')?.focus();
+  };
+  el.querySelector('.tag-picker-create').onclick = create;
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); create(); }
+  });
+  const manage = el.querySelector('.tag-picker-manage');
+  if (manage) manage.onclick = () => { el.dataset.managing = managing ? '' : '1'; rerender(); };
+}
+
+// Linha de filtro por tag (só aparece quando existe alguma tag)
+function renderTaskTagFilter() {
+  const row = document.getElementById('task-tag-row');
+  if (!row) return;
+  const tags = getTaskTags();
+  if (taskTagFilter !== 'all' && !taskTagById(taskTagFilter)) taskTagFilter = 'all';
+  if (!tags.length) { row.style.display = 'none'; row.innerHTML = ''; return; }
+  const counts = new Map();
+  for (const t of state.tasks || []) {
+    if (t.done) continue;
+    (t.tags || []).forEach(id => counts.set(id, (counts.get(id) || 0) + 1));
+  }
+  row.style.display = '';
+  row.innerHTML = `<span class="filter-row-label">Tags:</span>` +
+    `<button class="btn btn-ghost ${taskTagFilter === 'all' ? 'active' : ''}" data-tag-filter="all">Todas</button>` +
+    tags.map(g => `<button type="button" class="tag-chip ${tagToneClass(g)} ${taskTagFilter === g.id ? 'is-on' : ''}" data-tag-filter="${g.id}" aria-pressed="${taskTagFilter === g.id}">${escapeHTML(g.name)} · ${counts.get(g.id) || 0}</button>`).join('');
+  row.querySelectorAll('[data-tag-filter]').forEach(b => {
+    b.onclick = () => {
+      taskTagFilter = taskTagFilter === b.dataset.tagFilter ? 'all' : b.dataset.tagFilter;
+      renderTasks();
+    };
+  });
+}
+
+// Tags escolhidas para a próxima tarefa criada pela barra do topo
+const newTaskTags = new Set();
+function refreshNewTaskTagsButton() {
+  const btn = document.getElementById('task-tags-btn');
+  if (btn) btn.textContent = newTaskTags.size ? `Tags · ${newTaskTags.size}` : 'Tags';
+}
+function renderNewTaskTagPicker() {
+  renderTagPicker(document.getElementById('task-new-tags'), newTaskTags, refreshNewTaskTagsButton);
+  refreshNewTaskTagsButton();
+}
+document.getElementById('task-tags-btn').onclick = () => {
+  const panel = document.getElementById('task-new-tags-panel');
+  const open = panel.style.display === 'none';
+  panel.style.display = open ? '' : 'none';
+  document.getElementById('task-tags-btn').setAttribute('aria-expanded', String(open));
+  if (open) renderNewTaskTagPicker();
+};
+bindThemeSelect(document.getElementById('task-theme'));
+bindThemeSelect(document.getElementById('task-edit-theme'));
+
 function renderTasks() {
   const today = isoDate(new Date());
 
-  // Renderiza chips de projeto baseados nos projetos existentes
+  // Renderiza chips de tema baseados nos temas existentes
   renderTaskProjectFilter();
+  renderTaskTagFilter();
+  // Mantém a lista suspensa de temas atualizada sem perder a escolha em andamento
+  const themeSel = document.getElementById('task-theme');
+  if (themeSel && document.activeElement !== themeSel) fillThemeSelect(themeSel, themeSel.value === '__new__' ? '' : themeSel.value);
+  if (document.getElementById('task-new-tags-panel').style.display !== 'none') renderNewTaskTagPicker();
 
   let list = [...state.tasks];
 
@@ -7288,6 +7569,7 @@ function renderTasks() {
       list = list.filter(t => (t.project || '').toLowerCase() === taskProjectFilter.toLowerCase());
     }
   }
+  if (taskTagFilter !== 'all') list = list.filter(t => (t.tags || []).includes(taskTagFilter));
 
   list.sort((a,b) => {
     const pri = { high:0, med:1, low:2 };
@@ -7299,9 +7581,10 @@ function renderTasks() {
     return pri[a.priority] - pri[b.priority];
   });
 
-  const projSuffix = taskProjectFilter === 'all' ? '' : ` · projeto: ${taskProjectFilter === '__none__' ? 'sem projeto' : taskProjectFilter}`;
+  const projSuffix = taskProjectFilter === 'all' ? '' : ` · tema: ${taskProjectFilter === '__none__' ? 'sem tema' : taskProjectFilter}`;
+  const tagSuffix = taskTagFilter === 'all' ? '' : ` · tag: ${taskTagById(taskTagFilter)?.name || ''}`;
   document.getElementById('tasks-meta').textContent =
-    `${list.length} ${list.length === 1 ? 'tarefa' : 'tarefas'} · filtro: ${taskFilter}${projSuffix}`.toUpperCase();
+    `${list.length} ${list.length === 1 ? 'tarefa' : 'tarefas'} · filtro: ${taskFilter}${projSuffix}${tagSuffix}`.toUpperCase();
 
   const el = document.getElementById('task-list');
   if (list.length === 0) {
@@ -7340,6 +7623,9 @@ function renderTasks() {
       </div>
     ` : '';
 
+    const taskTags = (t.tags || []).map(taskTagById).filter(Boolean);
+    const tagsLine = taskTags.length ? `<div class="task-tags-line">${taskTags.map(tagChipHTML).join('')}</div>` : '';
+
     return `
       <div class="task-item ${t.done ? 'done' : ''}">
         <div class="checkbox ${t.done ? 'checked' : ''}" data-toggle="${t.id}"></div>
@@ -7348,6 +7634,7 @@ function renderTasks() {
           ${t.date ? `<div style="font-size:11px;color:var(--ink-faint);margin-top:3px;font-family:'DM Sans',sans-serif">
             ${t.date < today && !t.done ? '⚠ ATRASADA · ' : ''}${formatTaskDate(t.date)}
           </div>` : ''}
+          ${tagsLine}
         </div>
         <span class="task-tag tag-priority-${t.priority}">${labelPriority(t.priority)}</span>
         ${t.project ? `<span class="task-tag tag-project">${escapeHTML(t.project)}</span>` : '<span></span>'}
@@ -7504,16 +7791,25 @@ function addTask() {
     }, 600);
     return;
   }
-  state.tasks.push({
+  const themeEl = document.getElementById('task-theme');
+  const newTask = {
     id: uid(),
     text,
     priority: document.getElementById('task-priority').value,
-    project: document.getElementById('task-project').value.trim() || null,
+    project: themeEl.value && themeEl.value !== '__new__' ? themeEl.value : null,
     date: document.getElementById('task-date').value || null,
     done: false,
-  });
+  };
+  const chosenTags = [...newTaskTags].filter(taskTagById);
+  if (chosenTags.length) newTask.tags = chosenTags;
+  state.tasks.push(newTask);
   inputEl.value = '';
-  document.getElementById('task-project').value = '';
+  themeEl.value = '';
+  themeEl.dataset.prev = '';
+  newTaskTags.clear();
+  document.getElementById('task-new-tags-panel').style.display = 'none';
+  document.getElementById('task-tags-btn').setAttribute('aria-expanded', 'false');
+  refreshNewTaskTagsButton();
   document.getElementById('task-date').value = '';
   saveState();
   renderTasks();
@@ -7684,7 +7980,7 @@ function addTask() {
 
     let tasks = [], note = '';
     try {
-      const projects = [...new Set((state.tasks || []).map(t => t.project).filter(Boolean))];
+      const projects = getTaskThemes();
       const { data, error } = await sb.functions.invoke('voice-tasks', {
         body: { text, today: localToday(), projects },
       });
@@ -7814,7 +8110,7 @@ function renderTaskProjectFilter() {
     taskProjectFilter = 'all';
   }
 
-  let html = `<span class="filter-row-label">Projeto:</span>`;
+  let html = `<span class="filter-row-label">Tema:</span>`;
   html += `<button class="btn btn-ghost ${taskProjectFilter === 'all' ? 'active' : ''}" data-project-filter="all">Todos · ${totalActive}</button>`;
   for (const [name, count] of projects) {
     const isActive = taskProjectFilter === name;
@@ -7822,7 +8118,7 @@ function renderTaskProjectFilter() {
   }
   if (noProject > 0) {
     const isActive = taskProjectFilter === '__none__';
-    html += `<button class="btn btn-ghost ${isActive ? 'active' : ''}" data-project-filter="__none__">Sem projeto · ${noProject}</button>`;
+    html += `<button class="btn btn-ghost ${isActive ? 'active' : ''}" data-project-filter="__none__">Sem tema · ${noProject}</button>`;
   }
   row.innerHTML = html;
 
@@ -7836,6 +8132,7 @@ function renderTaskProjectFilter() {
 
 // ============== TASK EDIT MODAL ==============
 let editingTaskId = null;
+const editTaskTags = new Set();
 
 function openTaskModal(taskId) {
   const t = state.tasks.find(x => x.id === taskId);
@@ -7847,7 +8144,12 @@ function openTaskModal(taskId) {
   document.getElementById('task-edit-text').value = t.text || '';
   document.getElementById('task-edit-priority').value = t.priority || 'med';
   document.getElementById('task-edit-date').value = t.date || '';
-  document.getElementById('task-edit-project').value = t.project || '';
+  fillThemeSelect(document.getElementById('task-edit-theme'), t.project || '');
+  editTaskTags.clear();
+  (t.tags || []).forEach(id => { if (taskTagById(id)) editTaskTags.add(id); });
+  const tagsEl = document.getElementById('task-edit-tags');
+  tagsEl.dataset.managing = '';
+  renderTagPicker(tagsEl, editTaskTags);
 
   // Schedule toggle: marca se a task tem start/end definido
   const isScheduled = !!(t.start && t.end);
@@ -7885,7 +8187,10 @@ document.getElementById('task-edit-save').onclick = () => {
   t.text = newText;
   t.priority = document.getElementById('task-edit-priority').value;
   t.date = document.getElementById('task-edit-date').value || null;
-  t.project = document.getElementById('task-edit-project').value.trim() || null;
+  const themeVal = document.getElementById('task-edit-theme').value;
+  t.project = themeVal && themeVal !== '__new__' ? themeVal : null;
+  const keptTags = [...editTaskTags].filter(taskTagById);
+  if (keptTags.length) t.tags = keptTags; else delete t.tags;
 
   // Schedule
   const scheduled = document.getElementById('task-edit-schedule').checked;
