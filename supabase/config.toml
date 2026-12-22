@@ -20,3 +20,6 @@ verify_jwt = true
 
 [functions.google-calendar]
 verify_jwt = true
+
+[functions.market-receipt]
+verify_jwt = true

@@ -300,6 +300,70 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
+  /* MERCADO: notas e preços */
+  .tr-tabs.mc-tabs { grid-template-columns: 1fr 1fr; }
+  #mc-flow { scroll-margin-top: 90px; }
+  #mc-notas { scroll-margin-top: 150px; }
+  .mc-tabs .tr-tab { min-height: 40px; }
+  .mc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .mc-actions[hidden] { display: none; }
+  .mc-actions .sa-btn, #mc-flow .sa-imp-actions .sa-btn { min-height: 44px; }
+  .btn.mc-photo { background: var(--lima); color: var(--lima-ink); border-color: var(--lima); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .mc-period { width: fit-content; max-width: 100%; overflow-x: auto; margin-bottom: 14px; scrollbar-width: none; }
+  .mc-period button { white-space: nowrap; min-height: 36px; }
+  .mc-tiles b { font-size: 26px; }
+  .mc-search { width: 100%; margin-bottom: 10px; }
+  .card.mc-list { padding-top: 4px; padding-bottom: 4px; }
+  .mc-item { border-bottom: 1px solid var(--line-soft); }
+  .mc-item:last-child { border-bottom: 0; }
+  .mc-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; min-height: 56px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .mc-nm { min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+  .mc-nm small, .mc-line small { display: block; font-size: 12px; font-weight: 400; color: var(--ink-faint); }
+  .mc-det { padding: 4px 0 16px; }
+  .mc-det h3 { font-size: 13px; font-weight: 600; margin: 18px 0 4px; }
+  .mc-line { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+  .mc-line span { min-width: 0; overflow-wrap: anywhere; }
+  .mc-line span small:not(:last-child) { display: inline; }
+  .mc-line b { text-align: right; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mc-line small.mc-v-good { color: #15803d; font-weight: 600; }
+  .mc-line small.mc-v-bad { color: #b91c1c; font-weight: 600; }
+  html.theme-dark .mc-line small.mc-v-good { color: #86efac; }
+  html.theme-dark .mc-line small.mc-v-bad { color: #fca5a5; }
+  .mc-more { width: 100%; margin: 12px 0; min-height: 44px; }
+  .mc-grid { stroke: var(--line); stroke-width: 1; }
+  .mc-ref { stroke: var(--ink-faint); stroke-width: 1.5; stroke-dasharray: 6 4; }
+  .mc-ax { font: 400 11px 'DM Sans', sans-serif; fill: var(--ink-faint); }
+  .mc-val { font: 600 12px 'DM Sans', sans-serif; fill: var(--ink); }
+  .mc-dot { fill: var(--ink); stroke: var(--bg-elevated); stroke-width: 2; }
+  .mc-bar { outline: none; cursor: pointer; }
+  .mc-bar:hover path, .mc-bar:focus-visible path { opacity: .7; }
+  .mc-hit { touch-action: pan-y; }
+  .mc-key { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--ink-faint); }
+  .mc-key i { width: 18px; border-top: 1.5px dashed var(--ink-faint); }
+  .mc-shots { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+  .mc-shots > div { position: relative; width: 84px; height: 112px; }
+  .mc-shots img, .mc-shots span { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; }
+  .mc-shots button { position: absolute; top: -8px; right: -8px; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--bg-elevated); background: var(--ink); color: var(--bg); font-size: 16px; line-height: 1; cursor: pointer; }
+  .mc-head { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .mc-head .sa-in, .mc-ed .sa-in { width: 100%; }
+  .mc-ed { padding: 14px 0; border-bottom: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 8px; }
+  .mc-ed-top { display: flex; gap: 8px; }
+  .mc-ed-top .sa-in { font-weight: 600; }
+  .mc-ed-top button { flex: 0 0 40px; border: 0; background: none; color: var(--ink-faint); font-size: 22px; cursor: pointer; }
+  .mc-ed-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 600px) {
+    .mc-head { grid-template-columns: 1fr 1fr; }
+    .mc-head label:first-child { grid-column: 1 / -1; }
+    .mc-photo { flex: 1 0 100%; }
+    .mc-actions .sa-btn { flex: 1; }
+    .mc-tiles { grid-template-columns: 1fr 1fr; }
+    .mc-tiles .sa-tile { padding: 14px; }
+    .mc-tiles b { font-size: 21px; font-weight: 500; }
+    .mc-ed .sa-in, .mc-head .sa-in { padding: 8px; }
+    .mc-period { width: 100%; }
+    .mc-period button { flex: 1; padding: 6px 8px; }
+  }
+
   /* SAÚDE */
   .sa-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 28px; }
   .sa-tile { background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
@@ -5153,6 +5217,11 @@
         </div>
         <button class="btn btn-ghost" id="clear-shopping">Limpar concluídos</button>
       </div>
+      <div class="tr-tabs mc-tabs" id="mc-tabs">
+        <button class="tr-tab" data-v="lista">Lista</button>
+        <button class="tr-tab" data-v="notas">Notas e preços</button>
+      </div>
+      <div id="mc-view-lista">
 
       <div class="task-toolbar">
         <input type="text" class="input" id="shopping-input" placeholder="Adicionar item à lista" />
@@ -5161,6 +5230,18 @@
       </div>
 
       <div class="task-list" id="shopping-list"></div>
+      </div>
+      <div id="mc-view-notas" hidden>
+        <div class="mc-actions" id="mc-actions">
+          <button class="btn mc-photo" id="mc-photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>Fotografar nota</button>
+          <button class="sa-btn ghost" id="mc-pick">Escolher arquivo</button>
+          <button class="sa-btn ghost" id="mc-manual">Digitar à mão</button>
+        </div>
+        <input type="file" id="mc-cam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="mc-gal" accept="image/*,application/pdf" multiple hidden>
+        <div id="mc-flow"></div>
+        <div id="mc-body"></div>
+      </div>
     </section>
 
     <!-- PLACES -->
@@ -6139,6 +6220,7 @@ function stateScore(st) {
     (t.checklists || []).forEach(c => (c.items || []).forEach(i => { if (i.done) n += 1; }));
   }
   if (st.treino && st.treino.log) n += Object.keys(st.treino.log).length;
+  if (st.mercado && Array.isArray(st.mercado.notas)) n += st.mercado.notas.length;
   return n;
 }
 // Cópias de segurança neste aparelho: guarda as últimas 6 e nunca descarta
@@ -6716,7 +6798,7 @@ navItems.forEach(item => {
     if (target === 'goals') renderGoals();
     if (target === 'habits') renderHabits();
     if (target === 'treino') renderTreino(); if (target === 'saude') renderSaude();
-    if (target === 'shopping') renderShopping();
+    if (target === 'shopping') { renderShopping(); renderMercado(); }
     if (target === 'places') renderPlaces();
     if (target === 'trip') renderTrip();
     if (target === 'birthdays') renderBirthdays();
@@ -8680,6 +8762,401 @@ document.getElementById('clear-shopping').onclick = () => {
   saveState();
   renderShopping();
 };
+
+// ============== MERCADO: NOTAS E PREÇOS ==============
+// Dados em state.mercado.notas: [{ id, loja, data, total, createdAt, itens: [{ nome, tipo, qtd, cont, med, total }] }]
+// cont/med = conteúdo de uma embalagem em kg, L ou un. A comparação usa sempre o preço por kg, L ou un,
+// para que embalagens de tamanhos diferentes sejam comparáveis.
+const renderMercado = (() => {
+  const TOL = 0.03;      // até 3% de diferença conta como "na média"
+  const N_REF = 5;       // referência = média das últimas 5 compras anteriores
+  const MAX_FILES = 6;
+  const PERIODS = [['1', '30 dias'], ['3', '3 meses'], ['6', '6 meses'], ['12', '12 meses'], ['all', 'Tudo']];
+  let period = '6', query = '', openProd = null, openNota = null, allProds = false;
+  let shots = [];        // fotos aguardando leitura
+  let flow = null;       // { status: 'loading' | 'error' | 'review', msg, draft, avisos, editId }
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const dkey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const kdate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const br = k => k.slice(8, 10) + '/' + k.slice(5, 7) + '/' + k.slice(2, 4);
+  const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  // Aceita "1.234,56", "12,5" e "12.5"
+  const num = v => {
+    let s = String(v ?? '').trim().replace(/[^\d.,-]/g, '');
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(s); return isNaN(n) ? null : n;
+  };
+  const fmtIn = v => v == null ? '' : String(Math.round(v * 1000) / 1000).replace('.', ',');
+  const pct = v => (v > 0 ? '+' : '') + (v * 100).toLocaleString('pt-BR', { maximumFractionDigits: Math.abs(v) < 0.1 ? 1 : 0 }) + '%';
+  const base = i => i.total / (i.qtd * i.cont);
+  const pkey = i => norm(i.nome) + '|' + i.med;
+  const tkey = i => norm(i.tipo || i.nome) + '|' + i.med;
+  const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const M = () => {
+    if (!state.mercado || typeof state.mercado !== 'object') state.mercado = {};
+    if (!Array.isArray(state.mercado.notas)) state.mercado.notas = [];
+    return state.mercado;
+  };
+
+  // ---------- comparação ----------
+  // Percorre as notas em ordem e compara cada item com o que veio antes dele.
+  // Primeiro procura o mesmo produto; sem histórico, usa outros do mesmo tipo (similares).
+  function analyze() {
+    const notas = M().notas.slice().sort((a, b) => a.data.localeCompare(b.data) || (a.createdAt || '').localeCompare(b.createdAt || ''));
+    const prods = {}, tipos = {}, out = [];
+    notas.forEach(n => {
+      const rows = (n.itens || []).filter(i => i.total > 0 && i.qtd > 0 && i.cont > 0).map(i => {
+        const p = base(i), same = prods[pkey(i)], sim = tipos[tkey(i)];
+        const hist = same ? same.h : sim || null;
+        const ref = hist ? avg(hist.slice(-N_REF).map(x => x.p)) : null;
+        const d = ref ? (p - ref) / ref : null;
+        return {
+          i, p, ref, d, by: same ? 'same' : sim ? 'similar' : null,
+          v: d == null ? 'new' : d < -TOL ? 'good' : d > TOL ? 'bad' : 'avg',
+          saved: ref ? (ref - p) * i.qtd * i.cont : 0,
+        };
+      });
+      // só entra no histórico depois de comparar a nota inteira
+      rows.forEach(r => {
+        const pt = { p: r.p, data: n.data, loja: n.loja, i: r.i, v: r.v, d: r.d, nid: n.id };
+        const k = pkey(r.i);
+        (prods[k] = prods[k] || { k, h: [] }).h.push(pt);
+        prods[k].nome = r.i.nome; prods[k].tk = tkey(r.i); prods[k].med = r.i.med;
+        (tipos[tkey(r.i)] = tipos[tkey(r.i)] || []).push(pt);
+      });
+      const cmp = rows.filter(r => r.ref);
+      const refSum = cmp.reduce((s, r) => s + r.ref * r.i.qtd * r.i.cont, 0);
+      const saved = cmp.reduce((s, r) => s + r.saved, 0);
+      const d = refSum ? -saved / refSum : null;
+      out.push({ n, rows, cmp: cmp.length, saved, d, v: d == null ? 'new' : d < -TOL ? 'good' : d > TOL ? 'bad' : 'avg' });
+    });
+    return { notas: out, prods };
+  }
+  const LABEL = { good: 'Compensou', bad: 'Não compensou', avg: 'Na média', new: 'Sem comparação' };
+  const pill = (v, d) => `<span class="sa-st ${v === 'good' ? 'good' : v === 'bad' ? 'high' : 'none'}">${v === 'good' ? '▼ ' : v === 'bad' ? '▲ ' : ''}${LABEL[v]}${d != null && v !== 'avg' ? ' ' + pct(d) : ''}</span>`;
+
+  // ---------- período ----------
+  function since() {
+    if (period === 'all') return '0000-00-00';
+    const d = new Date();
+    if (period === '1') d.setDate(d.getDate() - 29);
+    else { d.setDate(1); d.setMonth(d.getMonth() - Number(period) + 1); }
+    return dkey(d);
+  }
+  // Até 3 meses agrupa por semana; acima disso, por mês. Períodos sem compra aparecem zerados.
+  function buckets(list) {
+    const weekly = period === '1' || period === '3', out = [];
+    if (!list.length) return out;
+    let d = kdate(period === 'all' ? list[0].n.data : since());
+    if (weekly) d.setDate(d.getDate() - (d.getDay() + 6) % 7); else d.setDate(1);
+    const end = dkey(new Date()), last = list[list.length - 1].n.data, stop = last > end ? last : end;
+    while (dkey(d) <= stop && out.length < 240) {
+      const a = dkey(d);
+      if (weekly) d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1);
+      const b = dkey(d), ns = list.filter(x => x.n.data >= a && x.n.data < b), dt = kdate(a);
+      const mon = dt.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+      out.push({
+        label: weekly ? a.slice(8) + '/' + a.slice(5, 7) : mon + (dt.getMonth() === 0 || !out.length ? '/' + a.slice(2, 4) : ''),
+        full: weekly ? 'Semana de ' + br(a) : mon + '/' + a.slice(0, 4),
+        v: ns.reduce((s, x) => s + x.n.total, 0), n: ns.length,
+      });
+    }
+    return out;
+  }
+
+  // ---------- gráficos ----------
+  function ticks(max) {
+    if (!(max > 0)) return [0, 1];
+    const raw = max / 3, p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const st = [1, 2, 2.5, 5, 10].map(m => m * p).find(s => s >= raw);
+    const t = []; for (let v = 0; v < max + st * 0.999; v += st) t.push(v);
+    return t;
+  }
+  const axis = v => v.toLocaleString('pt-BR', { maximumFractionDigits: v % 1 ? 2 : 0 });
+  function tipFor(el) {
+    const tip = document.createElement('div'); tip.className = 'sa-tip'; tip.hidden = true; el.appendChild(tip);
+    return {
+      show(x, y, txt) {
+        tip.textContent = txt; tip.hidden = false;
+        const half = tip.offsetWidth / 2, w = el.clientWidth;
+        tip.style.left = Math.max(half, Math.min(w - half, x)) + 'px'; tip.style.top = Math.max(30, y) + 'px';
+      },
+      hide() { tip.hidden = true; },
+    };
+  }
+  function drawBars(el, bs) {
+    const W = Math.max(280, el.clientWidth), H = 200, L = 40, B = 24, T = 20;
+    const tk = ticks(Math.max(...bs.map(b => b.v))), top = tk[tk.length - 1];
+    const y = v => H - B - v / top * (H - B - T), slot = (W - L) / bs.length, bw = Math.min(24, Math.max(2, slot - 4));
+    const every = Math.ceil(46 / slot), maxI = bs.reduce((m, b, i) => b.v > bs[m].v ? i : m, 0);
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gasto no mercado por período">
+      ${tk.map(t => `<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" class="mc-grid"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" class="mc-ax">${axis(t)}</text>`).join('')}
+      ${bs.map((b, i) => {
+        const cx = L + slot * (i + .5), x = cx - bw / 2, yy = y(b.v), r = Math.min(4, bw / 2, H - B - yy);
+        return `<g class="mc-bar" tabindex="0" data-i="${i}" aria-label="${esc(b.full)}: ${esc(brl(b.v))}">
+          <rect x="${L + slot * i}" y="${T}" width="${slot}" height="${H - B - T}" fill="transparent"/>
+          ${b.v > 0 ? `<path d="M${x},${H - B}V${yy + r}Q${x},${yy} ${x + r},${yy}H${x + bw - r}Q${x + bw},${yy} ${x + bw},${yy + r}V${H - B}Z" fill="var(--ink)"/>` : ''}
+          ${(bs.length - 1 - i) % every === 0 ? `<text x="${cx}" y="${H - 6}" text-anchor="middle" class="mc-ax">${esc(b.label)}</text>` : ''}</g>`;
+      }).join('')}
+      <text x="${Math.min(W - 30, Math.max(L + 30, L + slot * (maxI + .5)))}" y="${y(bs[maxI].v) - 6}" text-anchor="middle" class="mc-val">${esc(brl(bs[maxI].v))}</text>
+    </svg>`;
+    const tip = tipFor(el);
+    el.querySelectorAll('.mc-bar').forEach(g => {
+      const i = Number(g.dataset.i), b = bs[i];
+      const on = () => tip.show(L + slot * (i + .5), y(b.v), `${brl(b.v)} · ${b.full} · ${b.n} ${b.n === 1 ? 'nota' : 'notas'}`);
+      g.onpointerenter = on; g.onclick = on; g.onfocus = on; g.onpointerleave = tip.hide; g.onblur = tip.hide;
+    });
+  }
+  function drawLine(el, h, med) {
+    const W = Math.max(260, el.clientWidth), H = 170, L = 44, B = 24, T = 22, R = 16;
+    const t0 = +kdate(h[0].data), t1 = +kdate(h[h.length - 1].data);
+    const lo = Math.min(...h.map(x => x.p)), hi = Math.max(...h.map(x => x.p)), gap = (hi - lo) || hi * .2 || 1;
+    const y0 = Math.max(0, lo - gap * .3), y1 = hi + gap * .3;
+    const x = i => t1 > t0 ? L + 8 + (+kdate(h[i].data) - t0) / (t1 - t0) * (W - L - R - 8) : L + 8 + i / Math.max(1, h.length - 1) * (W - L - R - 8);
+    const y = v => H - B - (v - y0) / (y1 - y0) * (H - B - T), mean = avg(h.map(a => a.p));
+    const pts = h.map((a, i) => [x(i), y(a.p)]), end = pts[pts.length - 1], money = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Preço por ${esc(med)} ao longo do tempo">
+      ${[lo, hi].filter((v, i, a) => a.indexOf(v) === i).map(v => `<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" class="mc-grid"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" class="mc-ax">${money(v)}</text>`).join('')}
+      <line x1="${L}" x2="${W}" y1="${y(mean)}" y2="${y(mean)}" class="mc-ref"/>
+      <polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 5 : 4}" class="mc-dot"/>`).join('')}
+      <text x="${end[0] + 6}" y="${end[1] + (pts.length > 1 && end[1] > pts[pts.length - 2][1] ? 19 : -10)}" text-anchor="end" class="mc-val">${money(h[h.length - 1].p)}</text>
+      <text x="${L}" y="${H - 6}" class="mc-ax">${br(h[0].data)}</text>
+      <text x="${W}" y="${H - 6}" text-anchor="end" class="mc-ax">${br(h[h.length - 1].data)}</text>
+      <rect x="${L}" y="0" width="${W - L}" height="${H - B}" fill="transparent" class="mc-hit"/>
+    </svg><div class="mc-key"><i></i>Média: ${esc(brl(mean))}/${esc(med)}</div>`;
+    const tip = tipFor(el), hit = el.querySelector('.mc-hit');
+    const move = e => {
+      const r = el.querySelector('svg').getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
+      let bi = 0; pts.forEach((p, i) => { if (Math.abs(p[0] - px) < Math.abs(pts[bi][0] - px)) bi = i; });
+      tip.show(pts[bi][0], pts[bi][1], `${brl(h[bi].p)}/${med} · ${h[bi].loja || 'Mercado'} · ${br(h[bi].data)}`);
+    };
+    hit.onpointermove = move; hit.onpointerdown = move; hit.onpointerleave = tip.hide;
+  }
+
+  // ---------- tela ----------
+  function render() {
+    const el = $('mc-body'); if (!el) return;
+    const A = analyze(), from = since(), list = A.notas.filter(x => x.n.data >= from);
+    if (!A.notas.length) {
+      el.innerHTML = '<div class="card"><div class="sa-empty"><b style="color:var(--ink)">Nenhuma nota ainda.</b><br>Fotografe a nota da sua próxima compra. A partir da segunda, o Órbita mostra o que subiu, o que caiu e se a compra compensou.</div></div>';
+      return;
+    }
+    const spent = list.reduce((s, x) => s + x.n.total, 0), cmp = list.filter(x => x.d != null), saved = cmp.reduce((s, x) => s + x.saved, 0);
+    const r2 = Math.round(saved * 100) / 100;
+    el.innerHTML = `
+      <div class="sa-filter mc-period" role="group" aria-label="Período">${PERIODS.map(([v, l]) => `<button data-period="${v}" class="${v === period ? 'on' : ''}" aria-pressed="${v === period}">${l}</button>`).join('')}</div>
+      <div class="sa-tiles mc-tiles">
+        <div class="sa-tile"><span>Gasto no período</span><b>${brl(spent)}</b><em>${list.length} ${list.length === 1 ? 'nota' : 'notas'}${list.length ? ' · média de ' + brl(spent / list.length) : ''}</em></div>
+        <div class="sa-tile"><span>${r2 < 0 ? 'Pagou a mais' : 'Economizou'}</span><b>${cmp.length ? brl(Math.abs(r2)) : 'R$ 0,00'}</b><em>${cmp.length ? 'frente ao seu preço médio anterior' : 'Precisa de itens repetidos para comparar'}</em></div>
+      </div>
+      <div class="sa-sec"><div class="sa-sec-head"><div><h2>Gasto ao longo do tempo</h2><p>Por ${period === '1' || period === '3' ? 'semana' : 'mês'}, em reais. Toque numa barra para ver o valor.</p></div></div>
+        <div class="card">${list.length ? '<div class="sa-chart" id="mc-chart" style="margin-top:0"></div>' : '<div class="sa-empty">Nenhuma compra neste período.</div>'}</div></div>
+      <div class="sa-sec"><div class="sa-sec-head"><div><h2>Preços por produto</h2><p>Última compra frente à média das anteriores. Toque para ver o histórico.</p></div></div>
+        <input class="input mc-search" id="mc-q" type="search" placeholder="Buscar produto" value="${esc(query)}" aria-label="Buscar produto">
+        <div class="card mc-list" id="mc-prods"></div></div>
+      <div class="sa-sec"><div class="sa-sec-head"><div><h2>Notas</h2><p>Se cada compra compensou.</p></div></div>
+        <div class="card mc-list" id="mc-notas"></div></div>`;
+    if (list.length) drawBars($('mc-chart'), buckets(list));
+    el.querySelectorAll('[data-period]').forEach(b => b.onclick = () => { period = b.dataset.period; render(); });
+    $('mc-q').oninput = e => { query = e.target.value; renderProds(A, from); };
+    renderProds(A, from); renderNotas(list);
+  }
+
+  function renderProds(A, from) {
+    const el = $('mc-prods'), q = norm(query);
+    const list = Object.values(A.prods).filter(p => p.h[p.h.length - 1].data >= from && (!q || norm(p.nome).includes(q) || p.tk.includes(q)));
+    const L = p => p.h[p.h.length - 1];
+    // maiores variações primeiro; sem histórico por último
+    list.sort((a, b) => (L(b).d != null) - (L(a).d != null) || Math.abs(L(b).d || 0) - Math.abs(L(a).d || 0) || a.nome.localeCompare(b.nome, 'pt-BR'));
+    const shown = allProds || q ? list : list.slice(0, 12);
+    el.innerHTML = shown.map(p => {
+      const l = L(p), open = openProd === p.k;
+      return `<div class="mc-item"><button class="mc-row" data-prod="${esc(p.k)}" aria-expanded="${open}">
+        <span class="mc-nm">${esc(p.nome)}<small>${esc(brl(l.p))}/${p.med} · ${esc(l.loja || 'Mercado')} · ${br(l.data)}</small></span>${pill(l.v, l.d)}</button>
+        ${open ? `<div class="mc-det">${detail(A, p)}</div>` : ''}</div>`;
+    }).join('') + (list.length > shown.length ? `<button class="sa-btn ghost mc-more" id="mc-more">Ver todos os ${list.length} produtos</button>` : '')
+      || '<div class="sa-empty">Nenhum produto encontrado.</div>';
+    el.querySelectorAll('[data-prod]').forEach(b => b.onclick = () => { openProd = openProd === b.dataset.prod ? null : b.dataset.prod; renderProds(A, from); });
+    if ($('mc-more')) $('mc-more').onclick = () => { allProds = true; renderProds(A, from); };
+    const cur = openProd && A.prods[openProd], ch = $('mc-line');
+    if (cur && ch) drawLine(ch, cur.h, cur.med);
+  }
+  function detail(A, p) {
+    const h = p.h, best = h.reduce((a, b) => b.p < a.p ? b : a);
+    const sims = Object.values(A.prods).filter(o => o.tk === p.tk).map(o => ({ o, l: o.h[o.h.length - 1] })).sort((a, b) => a.l.p - b.l.p);
+    return `${h.length > 1 ? '<div class="sa-chart" id="mc-line" style="margin-top:0"></div>' : '<p class="sa-note" style="margin-top:0">Primeira compra deste produto. O gráfico aparece na próxima.</p>'}
+      ${h.length > 1 ? `<p class="sa-note">Menor preço: <b>${brl(best.p)}/${p.med}</b> em ${esc(best.loja || 'Mercado')}, ${br(best.data)}.</p>` : ''}
+      ${sims.length > 1 ? `<h3>Comparado com similares</h3>${sims.map(({ o, l }, i) => `<div class="mc-line"><span>${esc(o.nome)}${o.k === p.k ? ' <small>(este)</small>' : ''}<small>${esc(l.loja || 'Mercado')} · ${br(l.data)}</small></span><b>${brl(l.p)}/${o.med}<small>${i ? pct(l.p / sims[0].l.p - 1) : 'mais barato'}</small></b></div>`).join('')}` : ''}
+      <h3>Histórico</h3>${h.slice().reverse().slice(0, 12).map(x => `<div class="mc-line"><span>${br(x.data)}<small>${esc(x.loja || 'Mercado')}</small></span><b>${brl(x.p)}/${p.med}<small>pagou ${brl(x.i.total)}</small></b></div>`).join('')}`;
+  }
+
+  function renderNotas(list) {
+    const el = $('mc-notas');
+    el.innerHTML = list.slice().reverse().map(x => {
+      const open = openNota === x.n.id, r = Math.round(Math.abs(x.saved) * 100) / 100;
+      const nIt = x.rows.length;
+      return `<div class="mc-item"><button class="mc-row" data-nota="${esc(x.n.id)}" aria-expanded="${open}">
+        <span class="mc-nm">${esc(x.n.loja || 'Mercado')} · ${brl(x.n.total)}<small>${br(x.n.data)} · ${nIt} ${nIt === 1 ? 'item' : 'itens'}</small></span>${pill(x.v, x.d)}</button>
+        ${open ? `<div class="mc-det">
+          <p class="sa-note" style="margin-top:0">${x.d == null ? 'Nenhum item desta nota tem compra anterior para comparar.' : `Em ${x.cmp} de ${nIt} itens com histórico, você ${x.saved >= 0 ? 'economizou' : 'pagou a mais'} <b>${brl(r)}</b> frente à média das compras anteriores.`}</p>
+          ${x.rows.slice().sort((a, b) => Math.abs(b.saved) - Math.abs(a.saved)).map(w => `<div class="mc-line"><span>${esc(w.i.nome)}<small>${brl(w.p)}/${w.i.med}${w.ref ? ` · média ${brl(w.ref)}${w.by === 'similar' ? ' (similares)' : ''}` : ''}</small></span><b>${brl(w.i.total)}<small class="mc-v-${w.v}">${w.v === 'new' ? 'primeira vez' : w.v === 'avg' ? 'na média' : (w.v === 'good' ? '▼ ' : '▲ ') + pct(w.d)}</small></b></div>`).join('')}
+          <div class="sa-imp-actions"><button class="sa-btn ghost" data-edit="${esc(x.n.id)}">Editar</button><button class="sa-btn danger" data-del="${esc(x.n.id)}">Excluir nota</button></div></div>` : ''}</div>`;
+    }).join('') || '<div class="sa-empty">Nenhuma nota neste período.</div>';
+    el.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => { openNota = openNota === b.dataset.nota ? null : b.dataset.nota; renderNotas(list); });
+    el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+      const n = M().notas.find(y => y.id === b.dataset.edit); if (!n) return;
+      flow = { status: 'review', editId: n.id, avisos: [], draft: JSON.parse(JSON.stringify(n)) }; renderFlow(true);
+    });
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+      if (!confirm('Excluir esta nota? Os preços dela saem das comparações.')) return;
+      M().notas = M().notas.filter(y => y.id !== b.dataset.del); saveState(); render();
+    });
+  }
+
+  // ---------- foto, leitura e conferência ----------
+  const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  async function prep(f) {
+    if (f.type === 'application/pdf') {
+      if (f.size > 8e6) throw new Error(`${f.name} passa de 8 MB.`);
+      return { media_type: 'application/pdf', data: await b64(f) };
+    }
+    let bmp;
+    try { bmp = await createImageBitmap(f); } catch { throw new Error('Não consegui abrir uma das fotos. Envie em JPG, PNG ou PDF.'); }
+    // nota é alta e estreita: mantém mais resolução que as outras fotos do app
+    const sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return { media_type: 'image/jpeg', data: c.toDataURL('image/jpeg', .85).split(',')[1] };
+  }
+  function addShots(files) {
+    const room = MAX_FILES - shots.length;
+    shots.push(...files.slice(0, room).map(f => ({ f, url: f.type.startsWith('image/') ? URL.createObjectURL(f) : null })));
+    flow = files.length > room ? { status: 'shots', msg: `Máximo de ${MAX_FILES} fotos por nota.` } : { status: 'shots' };
+    renderFlow(true);
+  }
+  function clearShots() { shots.forEach(s => s.url && URL.revokeObjectURL(s.url)); shots = []; }
+
+  async function read() {
+    flow = { status: 'loading' }; renderFlow();
+    try {
+      const files = await Promise.all(shots.map(s => prep(s.f)));
+      const seen = new Set(), known = [];
+      M().notas.slice().sort((a, b) => b.data.localeCompare(a.data)).forEach(n => (n.itens || []).forEach(i => {
+        if (!seen.has(pkey(i))) { seen.add(pkey(i)); known.push({ nome: i.nome, tipo: i.tipo || i.nome }); }
+      }));
+      const { data, error } = await sb.functions.invoke('market-receipt', { body: { files, today: dkey(new Date()), known: known.slice(0, 300) } });
+      if (error) {
+        let msg = 'Falha ao falar com o leitor de notas. Confira a internet e tente de novo.';
+        try { const j = await error.context.json(); if (j?.error) msg = j.error; } catch {}
+        throw new Error(msg);
+      }
+      if (data?.error) throw new Error(data.error);
+      const itens = data.itens || [];
+      if (!itens.length) throw new Error('Não encontrei itens nessa foto. ' + (data.avisos || []).join(' '));
+      flow = { status: 'review', avisos: data.avisos || [], draft: { loja: data.loja || '', data: data.data || dkey(new Date()), total: data.total, itens } };
+      if (!data.data) flow.avisos.push('Não achei a data na nota. Usei a de hoje.');
+      clearShots();
+    } catch (e) {
+      console.error(e); flow = { status: 'error', msg: e.message || String(e) };
+    }
+    renderFlow(true);
+  }
+
+  const newItem = () => ({ nome: '', tipo: '', qtd: 1, cont: 1, med: 'un', total: null });
+  function renderFlow(scroll) {
+    const el = $('mc-flow'); if (!el) return;
+    $('mc-actions').hidden = !!flow;
+    if (!flow) { el.innerHTML = ''; return; }
+    if (flow.status === 'loading') el.innerHTML = '<div class="card sa-imp"><div class="sa-imp-load" role="status"><span class="sa-spin"></span>Lendo a nota… notas longas podem levar até um minuto.</div></div>';
+    else if (flow.status === 'shots' || flow.status === 'error') {
+      el.innerHTML = `<div class="card sa-imp"><div class="card-title">${shots.length} ${shots.length === 1 ? 'foto' : 'fotos'} desta nota</div>
+        <p class="sa-note" style="margin-top:4px">Nota comprida? Fotografe em partes, de cima para baixo, com a letra legível.</p>
+        ${flow.msg ? `<p class="sa-imp-err" role="alert" style="margin-top:10px">${esc(flow.msg)}</p>` : ''}
+        <div class="mc-shots">${shots.map((s, i) => `<div>${s.url ? `<img src="${s.url}" alt="Parte ${i + 1} da nota">` : '<span>PDF</span>'}<button data-rm="${i}" aria-label="Remover parte ${i + 1}">×</button></div>`).join('')}</div>
+        <div class="sa-imp-actions"><button class="btn" id="mc-read" ${shots.length ? '' : 'disabled'}>${flow.status === 'error' ? 'Tentar de novo' : 'Ler nota'}</button>
+        <button class="sa-btn ghost" id="mc-part">+ Outra parte</button>${flow.status === 'error' ? '<button class="sa-btn ghost" id="mc-man2">Digitar à mão</button>' : ''}<button class="sa-btn ghost" id="mc-x">Cancelar</button></div></div>`;
+      $('mc-read').onclick = read; $('mc-part').onclick = () => $('mc-cam').click();
+      $('mc-x').onclick = cancel; if ($('mc-man2')) $('mc-man2').onclick = manual;
+      el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const [s] = shots.splice(Number(b.dataset.rm), 1); if (s.url) URL.revokeObjectURL(s.url); flow = shots.length ? { status: 'shots' } : null; renderFlow(); });
+    } else {
+      const d = flow.draft, tipos = [...new Set(M().notas.flatMap(n => (n.itens || []).map(i => i.tipo)).filter(Boolean))].sort();
+      el.innerHTML = `<div class="card sa-imp"><div class="card-title">${flow.editId ? 'Editar nota' : 'Confira antes de salvar'}</div>
+        ${flow.avisos.length ? `<ul class="sa-imp-av">${flow.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+        <div class="mc-head"><label class="sa-field">Mercado<input class="sa-in" data-h="loja" value="${esc(d.loja)}"></label>
+          <label class="sa-field">Data<input class="sa-in" type="date" data-h="data" value="${esc(d.data)}"></label>
+          <label class="sa-field">Total pago (R$)<input class="sa-in" inputmode="decimal" data-h="total" value="${d.total == null ? '' : d.total.toFixed(2).replace('.', ',')}" placeholder="Soma dos itens"></label></div>
+        <datalist id="mc-tipos">${tipos.map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+        <div id="mc-its">${d.itens.map((i, k) => `<div class="mc-ed"><div class="mc-ed-top"><input class="sa-in" data-k="${k}" data-f="nome" value="${esc(i.nome)}" placeholder="Produto" aria-label="Produto"><button data-rmi="${k}" aria-label="Remover item">×</button></div>
+          <div class="mc-ed-grid"><label class="sa-field">Qtd<input class="sa-in" inputmode="decimal" data-k="${k}" data-f="qtd" value="${fmtIn(i.qtd)}"></label>
+          <label class="sa-field">Conteúdo<input class="sa-in" inputmode="decimal" data-k="${k}" data-f="cont" value="${fmtIn(i.cont)}"></label>
+          <label class="sa-field">Medida<select class="sa-in" data-k="${k}" data-f="med">${['kg', 'L', 'un'].map(m => `<option ${m === i.med ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+          <label class="sa-field">Pagou (R$)<input class="sa-in" inputmode="decimal" data-k="${k}" data-f="total" value="${i.total == null ? '' : i.total.toFixed(2).replace('.', ',')}"></label></div>
+          <label class="sa-field">Comparar com outros<input class="sa-in" list="mc-tipos" data-k="${k}" data-f="tipo" value="${esc(i.tipo)}" placeholder="Ex.: Leite integral"></label></div>`).join('')}</div>
+        <button class="sa-btn ghost" id="mc-addi" style="margin-top:12px">+ Item</button>
+        <p class="sa-note">Conteúdo é o tamanho de uma embalagem: 500 g = 0,5 kg. Vendido por peso = 1 kg.</p>
+        <p class="sa-note" id="mc-sum" role="status"></p><p class="sa-imp-err" id="mc-err" role="alert"></p>
+        <div class="sa-imp-actions"><button class="btn" id="mc-save">Salvar nota</button><button class="sa-btn ghost" id="mc-x">Cancelar</button></div></div>`;
+      const sum = () => {
+        const s = d.itens.reduce((a, i) => a + (i.total || 0), 0), diff = d.total == null ? 0 : s - d.total;
+        $('mc-sum').textContent = `Soma dos itens: ${brl(s)}.` + (Math.abs(diff) > .05 ? ` Diferença de ${brl(Math.abs(diff))} para o total pago. Pode ser desconto geral ou item lido errado.` : '');
+      };
+      el.querySelectorAll('[data-h]').forEach(x => x.oninput = () => { d[x.dataset.h] = x.dataset.h === 'total' ? num(x.value) : x.value; sum(); });
+      el.querySelectorAll('[data-f]').forEach(x => x.oninput = () => { const f = x.dataset.f; d.itens[x.dataset.k][f] = ['qtd', 'cont', 'total'].includes(f) ? num(x.value) : x.value; sum(); });
+      el.querySelectorAll('[data-rmi]').forEach(b => b.onclick = () => { d.itens.splice(Number(b.dataset.rmi), 1); renderFlow(); });
+      $('mc-addi').onclick = () => { d.itens.push(newItem()); renderFlow(); const n = el.querySelectorAll('[data-f="nome"]'); n[n.length - 1].focus(); };
+      $('mc-x').onclick = cancel; $('mc-save').onclick = save; sum();
+    }
+    if (scroll) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  function cancel() {
+    if (flow && flow.status === 'review' && !confirm('Descartar o que ainda não foi salvo?')) return;
+    clearShots(); flow = null; renderFlow();
+  }
+  function manual() { clearShots(); flow = { status: 'review', avisos: [], draft: { loja: '', data: dkey(new Date()), total: null, itens: [newItem()] } }; renderFlow(true); }
+  function save() {
+    const d = flow.draft, itens = d.itens.map(i => ({ ...i, nome: (i.nome || '').trim(), tipo: (i.tipo || '').trim() || (i.nome || '').trim() })).filter(i => i.nome || i.total);
+    const bad = itens.find(i => !i.nome || !(i.total > 0) || !(i.qtd > 0) || !(i.cont > 0));
+    const err = !/^\d{4}-\d{2}-\d{2}$/.test(d.data) ? 'Informe a data da compra.' : !itens.length ? 'Inclua pelo menos um item.'
+      : bad ? `Confira "${bad.nome || 'item sem nome'}": precisa de nome, quantidade, conteúdo e valor maiores que zero.` : '';
+    if (err) { $('mc-err').textContent = err; return; }
+    const total = d.total > 0 ? d.total : Math.round(itens.reduce((s, i) => s + i.total, 0) * 100) / 100, loja = (d.loja || '').trim();
+    const dup = M().notas.find(n => n.id !== flow.editId && n.data === d.data && Math.abs(n.total - total) < .01 && norm(n.loja) === norm(loja));
+    if (dup && !confirm('Já existe uma nota com o mesmo mercado, data e total. Salvar mesmo assim?')) return;
+    const old = flow.editId && M().notas.find(n => n.id === flow.editId);
+    const nota = { id: old ? old.id : uid(), createdAt: old ? old.createdAt : new Date().toISOString(), loja, data: d.data, total, itens };
+    if (old) Object.assign(old, nota); else M().notas.push(nota);
+    openNota = nota.id; flow = null;
+    // garante que a nota recém-salva apareça, mesmo sendo antiga
+    if (nota.data < since()) period = 'all';
+    saveState(); renderFlow(); render();
+    $('mc-notas').scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
+  // ---------- abas Lista / Notas e preços ----------
+  let view = 'lista';
+  try { view = localStorage.getItem('orbita_compras_view') || 'lista'; } catch {}
+  function show(v) {
+    view = v === 'notas' ? 'notas' : 'lista';
+    try { localStorage.setItem('orbita_compras_view', view); } catch {}
+    document.querySelectorAll('#mc-tabs [data-v]').forEach(b => { b.classList.toggle('active', b.dataset.v === view); b.setAttribute('aria-pressed', b.dataset.v === view); });
+    $('mc-view-lista').hidden = view !== 'lista'; $('mc-view-notas').hidden = view !== 'notas';
+    $('clear-shopping').style.display = view === 'lista' ? '' : 'none';
+    if (view === 'notas') { renderFlow(); render(); }
+  }
+  document.querySelectorAll('#mc-tabs [data-v]').forEach(b => b.onclick = () => show(b.dataset.v));
+  $('mc-photo').onclick = () => $('mc-cam').click();
+  $('mc-pick').onclick = () => $('mc-gal').click();
+  $('mc-manual').onclick = manual;
+  ['mc-cam', 'mc-gal'].forEach(id => $(id).onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addShots(fs); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (view === 'notas' && $('page-shopping').classList.contains('active') && document.activeElement?.id !== 'mc-q') render(); }, 200); });
+
+  return () => show(view);
+})();
 
 // ============== SMART CAPTURE (Claude API) ==============
 let pendingCapture = null;
@@ -18030,7 +18507,7 @@ initAuth();
       case 'birthdays': return bd;
       case 'goals': return (s.goals || []).length > 0;
       case 'habits': return (s.habits || []).length > 0;
-      case 'shopping': return (s.shopping || []).length > 0;
+      case 'shopping': return (s.shopping || []).length > 0 || ((s.mercado && s.mercado.notas) || []).length > 0;
       case 'places': return (s.places || []).length > 0;
       case 'notes': return (s.notes || []).length > 0;
       default: return true;
